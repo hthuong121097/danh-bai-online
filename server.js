@@ -44,12 +44,18 @@ function lobbyUpdate() { io.to('lobby').emit('tables', listTables()); }
 
 function send(t) {
   const base = { id: t.id, gid: t.gid, title: t.title, seats: t.seats, rnd: t.rnd,
-    players: t.players.map(p => ({ nm: p.nm, bot: p.bot, away: !!p.away })), playing: !!t.g };
+    players: t.players.map(p => ({ nm: p.nm, bot: p.bot, away: !!p.away })), playing: !!t.g, score: t.score || [] };
   t.players.forEach((p, i) => {
     if (!p.sid) return;
     io.to(p.sid).emit('state', { ...base, me: i, host: i === hostIndex(t), g: t.g ? redact(t.gid, t.g, i) : null });
   });
   for (const sid of t.watch) io.to(sid).emit('state', { ...base, me: -1, host: false, g: t.g ? redact(t.gid, t.g, -1) : null });
+}
+function tally(t) { // cộng điểm ván vào bảng điểm của bàn
+  if (!t.g || !t.g.over || t.scored === t.rnd) return;
+  t.scored = t.rnd;
+  const p = GAMES[t.gid].points(t.g) || [];
+  t.score = t.players.map((_, i) => (t.score[i] || 0) + (p[i] || 0));
 }
 const hostIndex = t => t.players.findIndex(p => !p.bot && !p.away && p.sid);
 
@@ -64,7 +70,7 @@ function runBots(t) {
     let e = G.apply(t.g, b, G.bot(t.g, b));
     if (e && t.gid === 'tl') e = G.apply(t.g, b, { t: 'pass' });
     if (e) { console.warn('bot lỗi', t.gid, e); return; }
-    send(t); runBots(t);
+    tally(t); send(t); runBots(t);
   }, t.gid === 'bc' || t.gid === 'bn' ? 500 : 900);
 }
 
@@ -126,7 +132,7 @@ io.on('connection', socket => {
     if (!G || !Object.hasOwn(GAMES, d.gid)) return cb('Không có game này');
     if (socket.data.table) leaveTable(socket);
     const seats = Math.max(G.min, Math.min(G.max, Number(d.seats) || G.def));
-    const t = { id: newId(), gid: d.gid, title: clean(d.title, 30) || 'Bàn của ' + socket.data.name, seats, players: [], watch: new Set(), g: null, rnd: 0, timer: 0 };
+    const t = { id: newId(), gid: d.gid, title: clean(d.title, 30) || 'Bàn của ' + socket.data.name, seats, players: [], watch: new Set(), g: null, rnd: 0, timer: 0, score: [], scored: -1 };
     tables.set(t.id, t);
     seatOrWatch(socket, t);
     cb(null, t.id); send(t); lobbyUpdate();
@@ -173,6 +179,7 @@ io.on('connection', socket => {
       t.g = G.init(t.players.length, t.g);
     } else return cb('Ván đang chơi');
     t.rnd++;
+    tally(t);
     cb(null); send(t); runBots(t); lobbyUpdate();
   });
 
@@ -185,7 +192,7 @@ io.on('connection', socket => {
     let e;
     try { e = GAMES[t.gid].apply(t.g, i, a); } catch (err) { e = 'Thao tác không hợp lệ'; }
     cb(e || null);
-    if (!e) { send(t); runBots(t); if (t.g.over) lobbyUpdate(); }
+    if (!e) { tally(t); send(t); runBots(t); if (t.g.over) lobbyUpdate(); }
   });
 
   socket.on('disconnect', () => leaveTable(socket));
