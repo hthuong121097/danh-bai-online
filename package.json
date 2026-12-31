@@ -1,0 +1,16 @@
+{
+  "name": "danh-bai-online",
+  "version": "1.0.0",
+  "description": "Game đánh bài online: tiến lên miền Nam, xì dách, bài cào, cát tê, binh",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
