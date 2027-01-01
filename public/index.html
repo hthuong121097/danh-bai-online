@@ -186,6 +186,10 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 #table .wbar .btn{min-height:32px;padding:2px 12px;font-size:14px}
 #table .wbar .coins{font-size:15px;padding:2px 12px}
 #scores{display:none}
+#table .bar>*{flex:none}
+#table .bar #tname{flex:1 1 auto;min-width:0}
+.smt{display:none}
+@media(max-width:600px){#table .bar #tname{display:none}#table .bar .rl{margin-left:auto}.lgt{display:none}.smt{display:inline}#tcode{white-space:nowrap}}
 #rules{position:fixed;left:10px;right:10px;top:54px;bottom:10px;max-width:760px;margin:0 auto;overflow:auto;background:#0a3a26f7;border:2px solid var(--gold);border-radius:16px;padding:10px 18px;z-index:8;color:var(--ink)}
 #board{flex:1 1 0;min-height:0;width:100%;grid-template-rows:auto minmax(0,1fr);padding:6px 8px;gap:6px}
 #board .slot{min-height:0;align-items:stretch}
@@ -207,6 +211,12 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 #toast{bottom:auto!important;top:64px}
 .tm.off{visibility:hidden}
 .ctl.done{min-height:0}
+.mb{display:inline-block;font-weight:800;font-size:19px;line-height:1.2;padding:2px 12px;border-radius:999px;background:#0009;margin:2px 0;animation:mbin .35s ease-out}
+.mb.up{color:#7dffb0;box-shadow:0 0 0 2px #7dffb0}.mb.dn{color:#ffb3b3;box-shadow:0 0 0 2px #ffb3b3}
+#mine>.mb{font-size:21px;margin-bottom:2px}
+@keyframes mbin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.felt .btn.big{font-size:20px;min-height:54px;padding:10px 34px}
+@media(max-width:600px){#table:not([hidden]){--cw:clamp(34px,min(13.6vw,8.2dvh),60px)}.bnm{--cw:clamp(28px,min(13vw,4.9dvh),52px)}.bnm .bl{width:58px;font-size:13px}.bnm .bnr{gap:6px}.mb{font-size:13px;padding:1px 6px;white-space:nowrap}#mine>.mb{font-size:17px}.felt .btn.big{font-size:17px;min-height:46px;padding:6px 16px;white-space:nowrap}.op .bnrow .cd{--cw:min(30px,3.1dvh)}.op .bnrow .hf .cd+.cd{margin-left:calc(min(30px,3.1dvh)*-.6)}}
 .op .tm{margin-top:3px;height:6px}
 .op.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 22px #ffd23f88;background:#ffd23f1f}
 .fly{position:fixed;z-index:20;pointer-events:none;--cw:clamp(30px,5vw,46px)}
@@ -231,7 +241,7 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1d1d;color:#fff;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px #000a;max-width:90vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;font-size:16px}
 #toast.on{opacity:1}
 </style>
-<header class="bar"><button class="btn alt" id="exit">← Rời bàn</button><b id="tname"></b><span class="code" id="tcode"></span><button class="btn alt" id="copy" hidden>Sao chép link mời</button>
+<header class="bar"><button class="btn alt" id="exit">← Rời bàn</button><b id="tname"></b><span class="code" id="tcode"></span><button class="btn alt" id="copy" hidden><span class="lgt">Sao chép link mời</span><span class="smt">Mời bạn</span></button>
 <details class="rl" id="rld"><summary>Luật chơi</summary></details></header>
 <div class="wbar"><span>Ví:</span><span class="coins">…</span><button class="btn" data-m="checkin" disabled>Điểm danh +50.000</button><button class="btn alt" data-snd="fx">Tiếng: bật</button></div>
 <div class="rlb" id="rules"></div>
@@ -410,8 +420,9 @@ function goHome(){sock.emit('leave');S=null;screen='home';history.replaceState(n
 function doAct(a){if(!S||!a||me<0)return;sock.emit('act',a,e=>{if(e)toast(e);else{sel.clear();render()}})}
 
 function timerBar(on){return on&&endAt?`<div class="tm"><i data-end="${endAt}" data-ms="${S.turnMs}"></i><b data-end="${endAt}"></b></div>`:S.g&&S.g.over?'':'<div class="tm off"></div>'}
+function moneyBadge(i,v){if(!S.g||!S.g.over||v.hideResult)return'';const m=(S.money||[])[i]||0;return`<div class="mb ${m>0?'up':m<0?'dn':''}">${m?xs(m)+' xu':'Hòa'}</div>`}
 function opPanel(i,v,N){const t=v.seat(i),P=S.players[i],e=(S.earn||[])[i]||0;
- return`<div class="op ${t.on?'on':''}"><div class="nm">${esc(N[i])}${P.away?'<small>rớt mạng, máy chơi thay</small>':P.bot?'<small>máy</small>':''}</div><div class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</div><div class="tg">${esc(t.tag||'')||'&nbsp;'}</div>${timerBar(t.on)}${quipHtml(i)}<div class="cs">${t.cs||''}</div></div>`}
+ return`<div class="op ${t.on?'on':''}"><div class="nm">${esc(N[i])}${P.away?'<small>rớt mạng, máy chơi thay</small>':P.bot?'<small>máy</small>':''}</div><div class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</div>${moneyBadge(i,v)}<div class="tg">${esc(t.tag||'')||'&nbsp;'}</div>${timerBar(t.on)}${quipHtml(i)}<div class="cs">${t.cs||''}</div></div>`}
 function clearSlots(){['tl','t','tr','l','r'].forEach(p=>$('#s-'+p).innerHTML='')}
 function render(){if(screen!=='table'||!S)return;
  $('#tname').textContent=G.name+(S.title?' · '+S.title:'');
@@ -425,9 +436,9 @@ function render(){if(screen!=='table'||!S)return;
  for(let k=1;k<n;k++){const i=(base+k)%n;$('#s-'+pos[k-1]).innerHTML=opPanel(i,v,N)}
  const E=S.earn||[];$('#scores').innerHTML=E.some(x=>x)?'Thắng thua ở bàn này: '+S.players.map((p,i)=>`<span>${esc(p.nm)} <b class="${E[i]>0?'up':E[i]<0?'dn':''}">${xs(E[i]||0)}</b></span>`).join(''):'';
  let c=v.center||'';
- if(S.g.over&&!v.hideResult){const M=S.money||[];c+=`<div class="res">${G.result(S.g,N,me)}<table class="rt money"><tr><th>Người chơi</th><th>Tiền ván này</th></tr>${S.players.map((p,i)=>`<tr><td>${esc(p.nm)}</td><td class="${M[i]>0?'w':M[i]<0?'dn':''}">${xs(M[i]||0)} xu</td></tr>`).join('')}</table></div>`+(S.host?'<button class="btn" data-a="again">Chia ván mới</button>':'<p class="mut">Chờ chủ bàn chia ván mới…</p>')}
+ if(S.g.over&&!v.hideResult){c+=(S.host?'<button class="btn big" data-a="again">Chia ván mới</button>':'<p class="mut">Chờ chủ bàn chia ván mới…</p>')}
  $('#felt').innerHTML=c||'<div class="mut">…</div>';
- let m='';if(me>=0){const t=v.seat(me),e=E[me]||0;m+=`<div class="mehead">${quipHtml(me)}<b>${esc(N[me])}</b> · <span class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</span> <span class="tg">${esc(v.tag||t.tag||'')}</span></div>`;
+ let m='';if(me>=0){const t=v.seat(me),e=E[me]||0;m+=`${moneyBadge(me,v)}<div class="mehead">${quipHtml(me)}<b>${esc(N[me])}</b> · <span class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</span> <span class="tg">${esc(v.tag||t.tag||'')}</span></div>`;
   if(v.mine!=null)m+=v.mine;else if(v.hand)m+=`<div class="hand ${v.pick?'pick':''}">${v.down?v.hand.map(()=>back()).join(''):v.hand.map(x=>card(x,sel.has(x)?'sel':'')).join('')}</div>`;
   const myOn=!S.g.over&&G.wait(S.g).includes(me);
   m+=`<div class="metm">${timerBar(myOn)}</div><div class="ctl ${S.g.over?'done':''}">${(v.ctrls||[]).map(([a,l,p])=>`<button class="btn ${p?'':'alt'}" data-a="${a}">${l}</button>`).join('')}</div>`}
