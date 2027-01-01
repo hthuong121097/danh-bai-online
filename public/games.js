@@ -332,16 +332,24 @@ const DM={id:'dm',name:'Domino',min:2,max:4,def:4,blurb:'Nối quân cùng số 
  view(st,me,N){const n=st.hands.length,sel=DM._sel;
   const tag=i=>{if(st.over){if(i===st.win)return st.blocked?'Ít nút nhất · thắng':'Hết quân · thắng';const L=st.left[i];return L?`Còn ${L.pips} nút · −${L.pay}`:''}
    if(st.last&&st.last.p===i&&st.last.t==='pass')return'Bỏ lượt';if(st.turn===i)return st.drew[i]&&st.last&&st.last.t==='draw'&&st.last.p===i?'Đang bốc nọc':'Đang đánh';return''};
-  const chain=st.chain.length?`<div class="dmc">${st.chain.map(o=>dmTile(o.id,st.last&&st.last.id===o.id?'nw':'',o.a,o.b)).join('')}</div>`:'<div class="mut">Chưa có quân nào trên bàn</div>';
-  const my=me>=0&&!st.over&&st.turn===me,pl=my?dmPlayable(st,me):[];
+  const my=me>=0&&!st.over&&st.turn===me;
+  /* xếp rắn: hàng chẵn đi trái→phải, hàng lẻ đi phải→trái, nối liền ở mép */
+  let chain='<div class="mut">Chưa có quân nào trên bàn</div>';
+  if(st.chain.length){const U=Math.max(8,DM._u||14),rows=[[]];let used=0;const last=st.chain.length-1;
+   st.chain.forEach((o,k)=>{const w=o.a===o.b?1:2;if(used+w>U-1&&rows[rows.length-1].length){rows.push([]);used=0}rows[rows.length-1].push([o,k]);used+=w});
+   chain='<div class="dmc">'+rows.map((r,ri)=>{const rev=ri%2===1;
+    const t=r.map(([o,k])=>{const cl=(st.last&&st.last.id===o.id?'nw ':'')+(k===0?'endL ':'')+(k===last?'endR':'');
+     let h=dmTile(o.id,cl,rev?o.b:o.a,rev?o.a:o.b).replace(/ data-c="\d+"/,'');
+     if(my&&st.chain.length>1&&(k===0||k===last))h=`<span class="dend" data-a="${k===0?'dmL':'dmR'}">${h}</span>`;return h}).join('');
+    return`<div class="dmr ${rev?'rv':''}">${t}${ri<rows.length-1?'<i class="dmturn">↓</i>':''}</div>`}).join('')+'</div>'}
   let ctrls=[],status='';
-  if(my){if(!pl.length){ctrls=st.bone.length?[['draw','Bốc 1 quân',1]]:[['pass','Bỏ lượt',1]];status=st.bone.length?'Không có quân nối được: bốc nọc':'Không nối được và hết nọc: bỏ lượt'}
-   else if(sel!=null&&pl.includes(sel)&&st.chain.length&&dmFits(sel,st.L)&&dmFits(sel,st.R)&&st.L!==st.R){ctrls=[['dmL','Đặt đầu trái',1],['dmR','Đặt đầu phải',1]];status='Quân này nối được cả hai đầu: chọn đầu'}
-   else{ctrls=[['dmplay','Đánh',1]];status=st.chain.length?`Chọn quân có ${st.L} hoặc ${st.R} nút để nối`:'Bạn đi đầu: chọn 1 quân bất kỳ'}}
+  if(my){const alt=st.bone.length?['draw',`Bốc nọc (${st.bone.length})`]:['pass','Bỏ lượt'];
+   if(sel!=null&&st.chain.length&&dmFits(sel,st.L)&&dmFits(sel,st.R)&&st.L!==st.R){ctrls=[['dmL',`◀ Đầu trái (${st.L})`,1],['dmR',`Đầu phải (${st.R}) ▶`,1],alt];status='Quân này nối được cả hai đầu: chọn đầu, hoặc chạm vào quân ở đầu đó trên bàn'}
+   else{ctrls=[['dmplay','Đánh',1],alt];status=st.chain.length?`Tới lượt bạn: nối vào đầu trái ${st.L} hoặc đầu phải ${st.R}. Không nối được thì ${st.bone.length?'bốc nọc':'bỏ lượt'}`:'Bạn đi đầu: chọn 1 quân bất kỳ'}}
   else if(!st.over)status=`Chờ ${N[st.turn]}…`;
   return{seat:i=>({on:!st.over&&st.turn===i,tag:tag(i),cs:st.over?(st.hands[i].length?`<div class="row">${st.hands[i].map(id=>dmTile(id,'sm')).join('')}</div>`:''):dmBacks(st.hands[i].length)}),
-   center:`<div class="lbl">${st.chain.length?`Hai đầu: <b>${st.L}</b> · <b>${st.R}</b>`:'Domino'}${st.bone.length?` · Nọc còn ${st.bone.length}`:''}</div>${chain}`,
-   mine:me>=0?`<div class="dmh ${my?'pick':''}">${st.hands[me].map(id=>dmTile(id,(sel===id?'sel ':'')+(my&&!pl.includes(id)?'dim':''))).join('')}</div>`:null,
+   center:`<div class="lbl">${st.chain.length?`<span class="hdL">◀ Đầu trái <b>${st.L}</b></span> <span class="hdR">Đầu phải <b>${st.R}</b> ▶</span>`:'Domino'}${st.bone.length?` · Nọc còn ${st.bone.length}`:''}</div>${chain}`,
+   mine:me>=0?`<div class="dmh ${my?'pick':''}">${st.hands[me].map(id=>dmTile(id,(sel===id?'sel ':''))).join('')}</div>`:null,
    ctrls,status}},
  result(st,N){return`<p class="w">${esc(N[st.win])} thắng!</p>`}};
 const GAMES={tl:TL,xd:XD,bc:BC,ct:CT,bn:BN,dm:DM};
