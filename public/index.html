@@ -199,20 +199,34 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 #mine{flex:none;max-height:56dvh;overflow:auto;padding:0 8px 4px;width:100%}
 .mehead{font-size:15px;line-height:1.3}
 .hand{padding-top:10px}
-.ctl{margin-top:6px}.ctl .btn{min-height:40px;padding:4px 18px;font-size:16px}
+.ctl{margin-top:6px;min-height:40px}.ctl .btn{min-height:40px;padding:4px 18px;font-size:16px}
 .st{margin:3px 0 0;font-size:14px;min-height:1.3em}
-.bnm{--cw:clamp(30px,min(8vw,5.7dvh),58px)}
+.bnm{--cw:clamp(28px,min(8vw,5.2dvh),56px)}
 .bnm .bnr{margin:3px 0}.bnm .bl{width:74px;font-size:14px}.bnm .bl small{font-size:12px}
 .op .bnrow{display:table;position:relative;margin:2px auto 0;padding:0}
-#toast{bottom:auto;top:64px}
+#toast{bottom:auto!important;top:64px}
+.tm.off{visibility:hidden}
+.ctl.done{min-height:0}
+.op .tm{margin-top:3px;height:6px}
+.op.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 22px #ffd23f88;background:#ffd23f1f}
+.fly{position:fixed;z-index:20;pointer-events:none;--cw:clamp(30px,5vw,46px)}
+.din{animation:din .35s ease-out both}
+@keyframes din{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+.op,.mehead{position:relative}
+.quip{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);z-index:6;background:#fffdf2;color:#1c1c1c;font-weight:800;font-size:14px;line-height:1.25;padding:5px 10px;border-radius:12px;box-shadow:0 4px 12px #0009;white-space:nowrap;max-width:min(260px,80vw);overflow:hidden;text-overflow:ellipsis;animation:qin .2s ease-out}
+.quip::after{content:'';position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-bottom:0;border-top-color:#fffdf2}
+.op .quip{top:4px;transform:translateX(-50%);max-width:96%;white-space:normal;font-size:13px}
+.op .quip::after,.mehead .quip::after{display:none}
+.mehead .quip{position:static;transform:none;display:inline-block;margin-right:8px;vertical-align:middle}
+@keyframes qin{from{opacity:0}to{opacity:1}}
 .bnh{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:center;gap:6px;font-size:12px;line-height:1.35;color:var(--gold);font-weight:700;background:#000c;border-radius:0 0 8px 8px;padding:0 4px;white-space:nowrap;overflow:hidden}
 .bnh .cb{min-width:0;margin:0;font-size:12px}
-.op .bnrow .cd{--cw:min(34px,3.8dvh)}
-.op .bnrow .hf .cd+.cd{margin-left:calc(min(34px,3.8dvh)*-.55)}
+.op .bnrow .cd{--cw:min(34px,3.3dvh)}
+.op .bnrow .hf .cd+.cd{margin-left:calc(min(34px,3.3dvh)*-.55)}
 .op .nm small{display:inline;margin-left:4px}
 #table .wbar{flex-wrap:nowrap}
 .cmpt{font-size:15px}.cmpt td{padding:2px 10px}
-@media(max-width:600px){#table .wbar>span:first-child{display:none}#tcode{font-size:13px;padding:1px 6px}#board{padding:4px;gap:4px}.felt{border-width:6px;border-radius:26px;padding:6px}.op{padding:4px 4px}.op .nm{font-size:14px}.op .bnrow .hf .cd+.cd{margin-left:calc(min(34px,3.8dvh)*-.68)}.op .cb{position:static;transform:none;background:none;padding:0}.bnh{font-size:11px;gap:3px}.op .nm small{display:block;margin:0}#table .wbar .btn{font-size:12px;padding:2px 9px}#table .wbar .coins{font-size:13px;padding:2px 9px}#table .bar{gap:5px;padding:4px 6px}#table .bar .btn{font-size:13px;padding:2px 9px}#table .bar b{font-size:14px}#table .rl summary{font-size:14px}}
+@media(max-width:600px){#table .wbar>span:first-child{display:none}#tcode{font-size:13px;padding:1px 6px}#board{padding:4px;gap:4px}.felt{border-width:6px;border-radius:26px;padding:6px}.op{padding:4px 4px}.op .nm{font-size:14px}.op .bnrow .hf .cd+.cd{margin-left:calc(min(34px,3.3dvh)*-.68)}.op .cb{position:static;transform:none;background:none;padding:0}.bnh{font-size:11px;gap:3px}.op .nm small{display:block;margin:0}#table .wbar .btn{font-size:12px;padding:2px 9px}#table .wbar .coins{font-size:13px;padding:2px 9px}#table .bar{gap:5px;padding:4px 6px}#table .bar .btn{font-size:13px;padding:2px 9px}#table .bar b{font-size:14px}#table .rl summary{font-size:14px}}
 @media(max-height:560px){#table .wbar{display:none}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1d1d;color:#fff;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px #000a;max-width:90vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;font-size:16px}
 #toast.on{opacity:1}
@@ -250,7 +264,7 @@ function tone(f,d,type='sine',v=.3,when=0,f2=0,out){const c=SND.ctx;if(!c)return
 function noise(d,v=.3,freq=2000,when=0,type='bandpass'){const c=SND.ctx;if(!c)return;const t=c.currentTime+when,n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=freq;const g=c.createGain();g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(SND.fg);s.start(t)}
 let viVoice=null;function pickVoice(){try{viVoice=speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang))||null}catch{}}
 try{speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}catch{}
-function say(txt){if(!SND.fx||!viVoice)return;try{const u=new SpeechSynthesisUtterance(txt);u.voice=viVoice;u.lang=viVoice.lang;u.rate=1.1;u.volume=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}}
+function say(txt,o={}){if(!SND.fx||!viVoice)return;try{const u=new SpeechSynthesisUtterance(txt);u.voice=viVoice;u.lang=viVoice.lang;u.rate=o.rate||1.1;u.pitch=o.pitch||1;u.volume=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}}
 const FX={
  card(){noise(.07,.5,2600);tone(140,.06,'sine',.25)},
  deal(){for(let i=0;i<6;i++)noise(.05,.35,3000,i*.07)},
@@ -333,21 +347,41 @@ sock.on('disconnect',()=>{$('#net').textContent='Mất kết nối, đang thử 
 sock.on('tables',L=>{tablesList=Array.isArray(L)?L:[];renderTables();if(pendingJoin&&myName()){const id=pendingJoin;pendingJoin=null;joinTable(id)}});
 sock.on('toast',m=>toast(String(m)));
 sock.on('wallet',d=>{if(!d||!d.w)return;const old=wallet?wallet.w.c:null;wallet=d;ls.set('bai-wallet',JSON.stringify({w:d.w,s:d.s}));renderWallet();if(d.note){toast(d.note);fx('coin')}else if(old!=null&&d.w.c>old)fx('coin')});
-sock.on('state',s=>{if(!s||!GAMES[s.gid])return;const prev=S;S=s;me=s.me;G=GAMES[s.gid];endAt=s.left?Date.now()+s.left:0;sounds(prev,s);if(screen!=='table')enterTable();else render()});
+let dealPending=false;
+sock.on('state',s=>{if(!s||!GAMES[s.gid])return;const prev=S;S=s;me=s.me;G=GAMES[s.gid];endAt=s.left?Date.now()+s.left:0;sounds(prev,s);if(screen!=='table')enterTable();else render();if(dealPending){dealPending=false;dealAnim();render()}});
 
 function needName(){if(myName())return false;toast('Nhập tên của bạn trước đã');$('#nm').focus();scrollTo({top:0,behavior:'smooth'});return true}
 function createTable(priv,n){if(!priv&&needName())return;ls.set('bai-nm',myName());hello();sock.emit('create',{gid:G.id,seats:priv?n:+$('#sn').value,title:priv?'':$('#ttl').value,priv},(e,id)=>{if(e)return toast(e);if(!priv)history.replaceState(null,'','?ban='+id)})}
 function joinTable(id){if(needName()){pendingJoin=id;return}ls.set('bai-nm',myName());hello();sock.emit('join',{id},(e,tid)=>{if(e){toast(e);history.replaceState(null,'',location.pathname);return}history.replaceState(null,'','?ban='+tid)})}
 
 /* ================= ÂM THANH THEO DIỄN BIẾN ================= */
-function sounds(p,s){if(!p||p.id!==s.id||!s.g)return;const a=p.g,b=s.g;
- if(!a||(a.over&&!b.over)){fx('deal');return}
+// Khẩu lệnh khi chặn bài
+const QUIP={
+ normal:['Ủa, rồi sao nữa ní?','Còn gì khác không nè?','Bỏ qua nha, tới lượt ngộ.','Để đó, ngộ xử cho.','Hơi vội rồi đó ní.','Bay màu nè!','Né ra, tới công chuyện!','Bài này non lắm ní ơi.','Quay xe gấp đi!','Hụt rồi nha.'],
+ big:['Hello bà già!','Lụm!','Chưa kịp flex đã bay màu.','Hết cứu.','Nhận hàng nè!','Tới nái luôn!','Cảm ơn đã tài trợ nha!','Khỏi gáy nữa!','Đau lắm hông ní?'],
+ near:['Dừng lại ở đây được rồi.','Hẹn vòng sau nha.','Chưa về được đâu ní ơi.','Đóng cửa, ở lại chơi tiếp!','Còn một lá mà tưởng ngon hả?','Tắt đèn, đi ngủ!']};
+const SPOKEN=t=>t.replace(/Hello/g,'Hê lô').replace(/flex/g,'phờ lếch');
+const lastQ={};let QV=null;
+function quip(kind,who){const L=QUIP[kind];let t;do{t=L[Math.random()*L.length|0]}while(L.length>1&&t===lastQ[kind]);lastQ[kind]=t;
+ QV={i:who,t,until:Date.now()+2600};setTimeout(()=>{if(QV&&Date.now()>=QV.until){QV=null;render()}},2700);
+ say(SPOKEN(t),kind==='big'?{rate:1.3,pitch:1.25}:kind==='near'?{rate:1.1,pitch:1.1}:{})}
+function quipHtml(i){return QV&&QV.i===i&&Date.now()<QV.until?`<div class="quip">${esc(QV.t)}</div>`:''}
+// Hiệu ứng chia bài đầu ván
+let dealT0=0;
+function dealAnim(){dealT0=Date.now();requestAnimationFrame(()=>{const felt=$('#felt');if(!felt)return;const fr=felt.getBoundingClientRect(),cx=fr.left+fr.width/2,cy=fr.top+fr.height/2;
+ const tg=[...document.querySelectorAll('#board .op .cs')];const mine=document.querySelector('#mine .hand,#mine .bnm');if(mine)tg.unshift(mine);
+ const per=6;let k=0;for(let r=0;r<per;r++)tg.forEach(el=>{const b=el.getBoundingClientRect();if(!b.width)return;const d=document.createElement('div');d.className='fly';d.innerHTML=back();document.body.appendChild(d);
+  const x=b.left+b.width/2-cx,y=b.top+b.height/2-cy;d.style.left=cx+'px';d.style.top=cy+'px';
+  const an=d.animate([{transform:'translate(-50%,-50%) rotate(0deg)',opacity:1},{transform:`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${(k%2?1:-1)*20}deg)`,opacity:.9}],{duration:380,delay:k*45,easing:'cubic-bezier(.3,.7,.4,1)',fill:'both'});an.onfinish=()=>d.remove();k++})})}
+function dealDelay(){const e=Date.now()-dealT0;return e<2500?e:null}
+function sounds(p,s){if(!s.g)return;const isNew=!p||p.id!==s.id||!p.g||(p.g.over&&!s.g.over);if(isNew&&s.playing&&!s.g.over){fx('deal');setTimeout(()=>fx('deal'),350);setTimeout(()=>fx('deal'),700);dealPending=true;return}
+ if(!p||p.id!==s.id||!p.g)return;const a=p.g,b=s.g;
  const W=GAMES[s.gid].wait;const myTurn=x=>x&&!x.over&&me>=0&&W(x).includes(me);
  if(s.gid==='tl'){
   if(b.toi&&!a.toi){fx('big');say('Tới trắng!')}
   else if(b.cur&&(!a.cur||b.cur.c.join()!==a.cur.c.join())){
-   if(b.cur.chop){fx('chop');say('Chặt heo!')}
-   else if(a.cur&&a.cur.by!==b.cur.by)fx('beat');
+   if(b.cur.chop){fx('chop');quip('big',b.cur.by)}
+   else if(a.cur&&a.cur.by!==b.cur.by){fx('beat');const v=a.cur.by;if(!b.over&&b.hands[v].length<=2&&b.hands[v].length>0)quip('near',b.cur.by);else if(!b.over&&Math.random()<.5)quip('normal',b.cur.by)}
    else fx('card')}
   else if(b.passed.filter(Boolean).length>a.passed.filter(Boolean).length)fx('pass')}
  if(s.gid==='xd'){const n=x=>x.hands.reduce((t,h)=>t+h.length,0)+x.dl.length;if(n(b)>n(a))fx('card');if(me>=0&&b.hands[me].length>a.hands[me].length&&b.hands[me].every(c=>c>=0)){const v=b.hands[me];const sum=v.reduce((t,c)=>{const r=c>>2,x=r<=10?r+3:r-10;return t+Math.min(x,10)},0);if(sum>21){fx('bust');say('Quắc!')}}}
@@ -364,9 +398,9 @@ function enterTable(){screen='table';$('#home').hidden=true;$('#table').hidden=f
 function goHome(){sock.emit('leave');S=null;screen='home';history.replaceState(null,'',location.pathname);$('#table').hidden=true;$('#home').hidden=false;sock.emit('lobby')}
 function doAct(a){if(!S||!a||me<0)return;sock.emit('act',a,e=>{if(e)toast(e);else{sel.clear();render()}})}
 
-function timerBar(on){return on&&endAt?`<div class="tm"><i data-end="${endAt}" data-ms="${S.turnMs}"></i><b data-end="${endAt}"></b></div>`:''}
+function timerBar(on){return on&&endAt?`<div class="tm"><i data-end="${endAt}" data-ms="${S.turnMs}"></i><b data-end="${endAt}"></b></div>`:S.g&&S.g.over?'':'<div class="tm off"></div>'}
 function opPanel(i,v,N){const t=v.seat(i),P=S.players[i],e=(S.earn||[])[i]||0;
- return`<div class="op ${t.on?'on':''}"><div class="nm">${esc(N[i])}${P.away?'<small>rớt mạng, máy chơi thay</small>':P.bot?'<small>máy</small>':''}</div><div class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</div><div class="tg">${esc(t.tag||'')}</div>${timerBar(t.on)}<div class="cs">${t.cs||''}</div></div>`}
+ return`<div class="op ${t.on?'on':''}"><div class="nm">${esc(N[i])}${P.away?'<small>rớt mạng, máy chơi thay</small>':P.bot?'<small>máy</small>':''}</div><div class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</div><div class="tg">${esc(t.tag||'')||'&nbsp;'}</div>${timerBar(t.on)}${quipHtml(i)}<div class="cs">${t.cs||''}</div></div>`}
 function clearSlots(){['tl','t','tr','l','r'].forEach(p=>$('#s-'+p).innerHTML='')}
 function render(){if(screen!=='table'||!S)return;
  $('#tname').textContent=G.name+(S.title?' · '+S.title:'');
@@ -382,12 +416,14 @@ function render(){if(screen!=='table'||!S)return;
  let c=v.center||'';
  if(S.g.over&&!v.hideResult){const M=S.money||[];c+=`<div class="res">${G.result(S.g,N,me)}<table class="rt money"><tr><th>Người chơi</th><th>Tiền ván này</th></tr>${S.players.map((p,i)=>`<tr><td>${esc(p.nm)}</td><td class="${M[i]>0?'w':M[i]<0?'dn':''}">${xs(M[i]||0)} xu</td></tr>`).join('')}</table></div>`+(S.host?'<button class="btn" data-a="again">Chia ván mới</button>':'<p class="mut">Chờ chủ bàn chia ván mới…</p>')}
  $('#felt').innerHTML=c||'<div class="mut">…</div>';
- let m='';if(me>=0){const t=v.seat(me),e=E[me]||0;m+=`<div class="mehead"><b>${esc(N[me])}</b> · <span class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</span> <span class="tg">${esc(v.tag||t.tag||'')}</span></div>`;
+ let m='';if(me>=0){const t=v.seat(me),e=E[me]||0;m+=`<div class="mehead">${quipHtml(me)}<b>${esc(N[me])}</b> · <span class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</span> <span class="tg">${esc(v.tag||t.tag||'')}</span></div>`;
   if(v.mine!=null)m+=v.mine;else if(v.hand)m+=`<div class="hand ${v.pick?'pick':''}">${v.down?v.hand.map(()=>back()).join(''):v.hand.map(x=>card(x,sel.has(x)?'sel':'')).join('')}</div>`;
   const myOn=!S.g.over&&G.wait(S.g).includes(me);
-  m+=`<div class="metm">${timerBar(myOn)}</div><div class="ctl">${(v.ctrls||[]).map(([a,l,p])=>`<button class="btn ${p?'':'alt'}" data-a="${a}">${l}</button>`).join('')}</div>`}
+  m+=`<div class="metm">${timerBar(myOn)}</div><div class="ctl ${S.g.over?'done':''}">${(v.ctrls||[]).map(([a,l,p])=>`<button class="btn ${p?'':'alt'}" data-a="${a}">${l}</button>`).join('')}</div>`}
  else m=`<div style="max-width:240px;margin:0 auto">${opPanel(0,v,N)}</div><p class="mut">Bạn đang xem. Hết ván, nếu còn chỗ của máy bạn sẽ được ngồi vào.</p>`;
- m+=`<p class="st">${esc(v.status||'')}</p>`;$('#mine').innerHTML=m;tickTimers()}
+ m+=`<p class="st">${esc(v.status||'')}</p>`;$('#mine').innerHTML=m;
+ const dd=dealDelay();if(dd!=null)document.querySelectorAll('#mine .hand .cd,#mine .bnm .cd,#board .op .cs .cd').forEach((c,x)=>{c.classList.add('din');c.style.animationDelay=(300+x*55-dd)+'ms'});
+ tickTimers()}
 
 function renderWait(){$('#mine').innerHTML='';const P=S.players,mn=Math.max(G.min,P.length,2);const o=[];for(let n=mn;n<=G.max;n++)o.push(`<option ${n===S.seats?'selected':''}>${n}</option>`);
  $('#felt').innerHTML=`<div class="lob"><div class="lbl">Bàn ${esc(G.name)}: chờ bắt đầu</div><p class="mut" style="margin:0">Gửi link mời (nút “Sao chép link mời”) hoặc mã <b class="code">${esc(S.id)}</b> cho bạn bè. Bàn cũng hiện ở sảnh.</p>
