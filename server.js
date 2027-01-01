@@ -483,7 +483,7 @@ io.on('connection', socket => {
 
   socket.on('emote', k => {
     const t = tables.get(socket.data.table); k = Number(k);
-    if (!t || !(k >= 0 && k < 6)) return;
+    if (!t || !(k >= 0 && k < 12)) return;
     const i = t.players.findIndex(p => p.sid === socket.id); if (i < 0) return;
     const now = Date.now(); if (now - (socket.data.emo || 0) < 1200) return; socket.data.emo = now;
     io.to('t:' + t.id).emit('emote', { i, k });
