@@ -16,6 +16,11 @@ button,input,select{font:inherit;font-size:16px}
 .btn:focus-visible,input:focus-visible,select:focus-visible,.cd:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .mut{color:var(--mut)}
 select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);border:2px solid #ffffff33;padding:6px 10px}
+.wbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:8px 14px;background:#00000040;font-size:15px}
+.wbar .coins{background:var(--gold);color:#222;font-weight:800;border-radius:999px;padding:4px 14px;font-size:17px}
+.wbar .btn{min-height:38px;padding:4px 14px;font-size:15px}
+.wbar .btn:disabled{opacity:.55;cursor:default;box-shadow:none}
+.up{color:#7dffb0}.dn{color:#ffb3b3}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -75,10 +80,11 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 .who input{min-height:44px;border-radius:12px;border:2px solid #ffffff33;background:#00000040;color:var(--ink);padding:8px 12px;flex:0 1 240px}
 .net{font-size:13px;color:var(--mut)}
 </style>
+<div class="wbar"><span>Ví:</span><span class="coins">…</span><button class="btn" data-m="checkin" disabled>Điểm danh +50.000</button><button class="btn alt" data-snd="music">Nhạc: bật</button><button class="btn alt" data-snd="fx">Tiếng: bật</button></div>
 <div class="hero">
  <div><h1>Đánh bài cùng bạn</h1>
- <p>Tiến lên miền Nam, xì dách, bài cào, cát tê và binh. Mở bàn online rồi gửi link cho bạn bè, hoặc chơi một mình với máy.</p>
- <p class="small">Chỉ để giải trí, không tính tiền.</p></div>
+ <p>Tiến lên miền Nam, xì dách, bài cào, cát tê và binh. Mở bàn online rồi gửi link cho bạn bè, hoặc chơi một mình với máy. Cược 1.000 xu mỗi điểm.</p>
+ <p class="small">Xu chỉ là tiền ảo để chơi cho vui, không mua bán hay đổi ra tiền thật. Người mới được 50.000 xu, mỗi ngày được bù vốn lên 50.000 và điểm danh nhận thêm 50.000.</p></div>
  <div class="fan" id="fan"></div>
 </div>
 <div class="wrap">
@@ -150,6 +156,12 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 @media(min-width:800px){.hand .cd+.cd{margin-left:calc(var(--cw)*-.24)}}
 .ctl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .ctl .btn{font-size:17px;min-height:48px;padding:8px 22px}
+ .tm{position:relative;height:8px;background:#00000060;border-radius:999px;margin:6px auto 0;max-width:220px;overflow:visible}
+.tm i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7dffb0,var(--gold));border-radius:999px;transition:width .25s linear}
+.tm i.low{background:var(--red)}
+.tm b{position:absolute;right:-34px;top:-7px;font-size:13px;color:var(--gold);width:30px;text-align:left}
+.metm .tm{max-width:320px}
+.money{margin-top:10px}
 .st{color:var(--mut);min-height:1.5em;margin:8px 0 0;font-size:16px}
 .bnr{display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0}
 .bl{width:90px;text-align:right;font-weight:800;font-size:16px;line-height:1.2}
@@ -164,6 +176,7 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 </style>
 <header class="bar"><button class="btn alt" id="exit">← Rời bàn</button><b id="tname"></b><span class="code" id="tcode"></span><button class="btn alt" id="copy" hidden>Sao chép link mời</button>
 <details class="rl" id="rld"><summary>Luật chơi</summary></details></header>
+<div class="wbar"><span>Ví:</span><span class="coins">…</span><button class="btn" data-m="checkin" disabled>Điểm danh +50.000</button><button class="btn alt" data-snd="music">Nhạc: bật</button><button class="btn alt" data-snd="fx">Tiếng: bật</button></div>
 <div class="rlb" id="rules"></div>
 <div class="scores" id="scores"></div>
 <div id="board"><div class="slot tl" id="s-tl"></div><div class="slot t" id="s-t"></div><div class="slot tr" id="s-tr"></div><div class="slot l" id="s-l"></div><div class="felt" id="felt"></div><div class="slot r" id="s-r"></div></div>
@@ -174,122 +187,188 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 <script src="/socket.io/socket.io.js"></script>
 <script src="/games.js"></script>
 <script>
-
 {
-const {GAMES,card,cards,back,backs,esc,seats,sg,bnBest,bnEval,bnLung,bnSpecial,bnRes,BNN}=BAI;
+const {GAMES,card,cards,back,backs,esc,seats,sg,bnBest,bnSuggest,bnEval,bnLung,bnSpecial,bnRes,BNN}=BAI;
 const POS={1:['t'],2:['r','l'],3:['r','t','l'],4:['r','tr','tl','l'],5:['r','tr','t','tl','l']};
 const $=s=>document.querySelector(s);
-const BOTS=['Tí','Tèo','Bin','Na','Sóc','Mít','Bơ'];
 const ls={get:k=>{try{return localStorage.getItem(k)||''}catch{return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-let tt=0;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+let tt=0;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3000)};
+const xu=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('vi-VN');
+const xs=n=>(n>0?'+':n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('vi-VN');
 
-let G=null,S=null,me=0,mode='local',sel=new Set(),lastV=null,bt=0,screen='home',tablesList=[];
+let G=null,S=null,me=-1,sel=new Set(),lastV=null,screen='home',tablesList=[],wallet=null,endAt=0;
 let tok=ls.get('bai-tok');if(!tok){tok=Math.random().toString(36).slice(2)+Date.now().toString(36);ls.set('bai-tok',tok)}
 const myName=()=>($('#nm').value.trim().slice(0,16))||'';
 
-/* ---------- Binh: xếp bài ---------- */
-let D=null,Dk='',pickB=null;
+/* ================= ÂM THANH ================= */
+const SND={ctx:null,music:ls.get('bai-music')!=='0',fx:ls.get('bai-fx')!=='0',mg:null,fg:null,timer:0,step:0,next:0};
+function actx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;SND.ctx=new C();SND.fg=SND.ctx.createGain();SND.fg.gain.value=.5;SND.fg.connect(SND.ctx.destination);SND.mg=SND.ctx.createGain();SND.mg.gain.value=.09;SND.mg.connect(SND.ctx.destination)}if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}
+function tone(f,d,type='sine',v=.3,when=0,f2=0,out){const c=SND.ctx;if(!c)return;const t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out||SND.fg);o.start(t);o.stop(t+d+.05)}
+function noise(d,v=.3,freq=2000,when=0,type='bandpass'){const c=SND.ctx;if(!c)return;const t=c.currentTime+when,n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=freq;const g=c.createGain();g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(SND.fg);s.start(t)}
+let viVoice=null;function pickVoice(){try{viVoice=speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang))||null}catch{}}
+try{speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}catch{}
+function say(txt){if(!SND.fx||!viVoice)return;try{const u=new SpeechSynthesisUtterance(txt);u.voice=viVoice;u.lang=viVoice.lang;u.rate=1.1;u.volume=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}}
+const FX={
+ card(){noise(.07,.5,2600);tone(140,.06,'sine',.25)},
+ deal(){for(let i=0;i<6;i++)noise(.05,.35,3000,i*.07)},
+ pass(){tone(520,.12,'triangle',.18);tone(390,.16,'triangle',.18,.1)},
+ beat(){[523,659,784].forEach((f,i)=>tone(f,.14,'square',.08,i*.06));noise(.07,.5,2600)},
+ chop(){noise(.6,.9,500,0,'lowpass');tone(160,.5,'sawtooth',.25,0,40);tone(880,.2,'square',.1,.05,440)},
+ turn(){tone(988,.12,'sine',.22);tone(1319,.18,'sine',.2,.1)},
+ win(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.22,i*.11));FX.coin(.5)},
+ lose(){[392,349,311,262].forEach((f,i)=>tone(f,.28,'triangle',.18,i*.13))},
+ coin(w=0){tone(1568,.09,'square',.08,w);tone(2093,.16,'square',.08,w+.08)},
+ bust(){tone(150,.4,'sawtooth',.25,0,90)},
+ big(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'square',.12,i*.09));noise(.5,.4,6000,.4,'highpass')},
+ tick(){tone(1800,.03,'square',.05)},
+ click(){tone(700,.04,'triangle',.12)}};
+function fx(name,...a){if(!SND.fx||!actx())return;try{FX[name](...a)}catch{}}
+// Nhạc nền: giai điệu ngũ cung nhẹ nhàng, tự lặp
+const MEL=[0,2,4,7,9,7,4,2, 0,4,7,9,12,9,7,4, 2,4,7,9,7,4,2,0, -3,0,2,4,2,0,-3,-5];
+const BASS=[0,0,-5,-5,-3,-3,-5,-5];
+function musicTick(){const c=SND.ctx;if(!c||!SND.music)return;while(SND.next<c.currentTime+.6){const i=SND.step%32,t=SND.next-c.currentTime,beat=.34;
+  if(i%2===0||Math.random()<.5)tone(392*Math.pow(2,MEL[i]/12),beat*1.6,'triangle',.5,t,0,SND.mg);
+  if(i%4===0)tone(98*Math.pow(2,BASS[(i/4)%8]/12),beat*3.5,'sine',.9,t,0,SND.mg);
+  SND.step++;SND.next+=beat}}
+function musicOn(){if(!SND.music||!actx())return;if(!SND.timer){SND.next=SND.ctx.currentTime+.1;SND.timer=setInterval(musicTick,200)}}
+function musicOff(){clearInterval(SND.timer);SND.timer=0}
+function sndButtons(){document.querySelectorAll('[data-snd=music]').forEach(b=>b.textContent='Nhạc: '+(SND.music?'bật':'tắt'));document.querySelectorAll('[data-snd=fx]').forEach(b=>b.textContent='Tiếng: '+(SND.fx?'bật':'tắt'))}
+document.addEventListener('pointerdown',()=>{if(SND.music)musicOn();else actx()},{once:true});
+
+/* ================= BINH: XẾP BÀI ================= */
+let D=null,Dk='',pickB=null,SG=null,sgI=-1;
 const BN=GAMES.bn;
 BN.view=function(st,me,N){
- if(me>=0&&Dk!==st.id+'|'+me){D=bnBest(st.hands[me]);Dk=st.id+'|'+me;pickB=null}
+ if(me>=0&&Dk!==st.id+'|'+me){D=bnBest(st.hands[me]);Dk=st.id+'|'+me;pickB=null;SG=null;sgI=-1}
  const R=st.over?bnRes(st):null;
  const small=A=>[2,1,0].map(k=>`<div class="bnrow">${cards(A[k])}</div>`).join('');
  let mine=null,ctrls=[],status='',tag='';
  if(me>=0){const done=Array.isArray(st.arr[me])?st.arr[me]:null,A=done||D;
   mine=[2,1,0].map(k=>{const e=bnEval(A[k]);return`<div class="bnr"><span class="bl">Chi ${k+1}<br><small>${BNN[e[0]]}</small></span><div class="row ${done?'':'pick'}">${A[k].map(c=>card(c,pickB===c?'sel':'')).join('')}</div></div>`}).join('');
-  const sp=bnSpecial(st.hands[me]);if(sp)mine+=`<p class="tg">Bạn có mậu binh: ${sp[1]}</p>`;
+  const sp=bnSpecial(st.hands[me]);if(sp)mine+=`<p class="tg">Bạn có mậu binh: ${sp[1]} (thắng trắng ${sp[0]} chi)</p>`;
   if(bnLung(A))mine+='<p class="warn">Binh lủng! Chi dưới phải mạnh hơn chi trên.</p>';
-  if(!done){ctrls=[['done','Xếp xong',1],['auto','Tự xếp']];status='Chạm 2 lá để đổi chỗ cho nhau'}else if(!st.over)status='Đã xếp, chờ mọi người…';
-  if(R)tag=(R.net[me]>0?'+':'')+R.net[me]+' chi'}
- return{seat:i=>({on:!st.arr[i],tag:R?(R.net[i]>0?'+':'')+R.net[i]+' chi':st.arr[i]?'Đã xếp':'Đang xếp',cs:st.over?small(st.arr[i]):backs(13)}),
+  if(!done){ctrls=[['done','Xếp xong',1],['sugg',SG&&sgI>=0?`Gợi ý xếp (${sgI+1}/${SG.length})`:'Gợi ý xếp']];status='Chạm 2 lá để đổi chỗ, hoặc bấm Gợi ý xếp để xem các cách xếp hay'}else if(!st.over)status='Đã xếp, chờ mọi người…';
+  if(R)tag=sg(R.net[me])+' chi'}
+ return{seat:i=>({on:!st.arr[i],tag:R?sg(R.net[i])+' chi':st.arr[i]?'Đã xếp':'Đang xếp',cs:st.over?small(st.arr[i]):backs(13)}),
   center:st.over?'':'<div class="lbl">Xếp 13 lá thành 3 chi: chi 1 ≥ chi 2 ≥ chi 3</div>',mine,ctrls,status,tag}};
-BN.onCard=function(c){if(!S||me<0||Array.isArray(S.g.arr[me]))return;if(pickB==null)pickB=c;else if(pickB===c)pickB=null;else{const pos=x=>{for(let r=0;r<3;r++){const i=D[r].indexOf(x);if(i>=0)return[r,i]}};const a=pos(pickB),b=pos(c);if(a&&b){D[a[0]][a[1]]=c;D[b[0]][b[1]]=pickB}pickB=null}};
-BN.ctrl=function(a){if(a==='auto'){D=bnBest(S.g.hands[me]);pickB=null;render();return true}if(a==='done')return{t:'done',arr:D.map(x=>x.slice())};return null};
+BN.onCard=function(c){if(!S||me<0||Array.isArray(S.g.arr[me]))return;if(pickB==null)pickB=c;else if(pickB===c)pickB=null;else{const pos=x=>{for(let r=0;r<3;r++){const i=D[r].indexOf(x);if(i>=0)return[r,i]}};const a=pos(pickB),b=pos(c);if(a&&b){D[a[0]][a[1]]=c;D[b[0]][b[1]]=pickB;fx('card')}pickB=null}};
+BN.ctrl=function(a){if(a==='sugg'){if(!SG)SG=bnSuggest(S.g.hands[me],4);sgI=(sgI+1)%SG.length;D=SG[sgI].map(r=>r.slice());pickB=null;fx('deal');const e=D.map(bnEval);toast(`Gợi ý ${sgI+1}: chi 1 ${BNN[e[0][0]]} · chi 2 ${BNN[e[1][0]]} · chi 3 ${BNN[e[2][0]]}`);render();return true}if(a==='done')return{t:'done',arr:D.map(x=>x.slice())};return null};
 
-/* ---------- Trang chính ---------- */
+/* ================= TRANG CHÍNH ================= */
 $('#fan').innerHTML=[31,33,38,43,44].map(c=>card(c)).join('');
 $('#tiles').innerHTML=Object.values(GAMES).map(g=>`<button class="tile" data-g="${g.id}"><div class="row">${cards(g.art)}</div><h3>${g.name}</h3><p>${g.blurb}</p></button>`).join('');
 $('#nm').value=ls.get('bai-nm');
 $('#nm').addEventListener('change',()=>{ls.set('bai-nm',myName());hello()});
+sndButtons();
 
 function showSetup(id){G=GAMES[id];document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',t.dataset.g===id));const p=$('#setup');p.hidden=false;
  const ns=[];for(let n=Math.max(G.min,1);n<=G.max;n++)ns.push(n);const no=[];for(let n=Math.max(G.min,2);n<=G.max;n++)no.push(`<option ${n===G.def?'selected':''}>${n}</option>`);
- p.innerHTML=`<div><h3>${G.name}: mở bàn online</h3><div class="field"><input id="ttl" maxlength="30" placeholder="Tên bàn (không bắt buộc)"><label>Số chỗ <select id="sn" class="sel">${no.join('')}</select></label><button class="btn" data-m="create">Mở bàn</button></div><p class="small">Chỗ nào không có người vào thì máy chơi thay.</p></div>
- <div><h3>Chơi một mình với máy</h3><p class="small">Chọn số người ở bàn, tính cả bạn${G.id==='xd'?' (nhà cái là máy)':''}.</p><div class="nums">${ns.map(n=>`<button class="btn ${n===G.def?'':'alt'}" data-m="local" data-n="${n}">${n} người</button>`).join('')}</div></div>`;
+ p.innerHTML=`<div><h3>${G.name}: chơi với máy</h3><p class="small">Chọn số người ở bàn, tính cả bạn${G.id==='xd'?' (nhà cái là máy)':''}. Cược 1.000 xu mỗi điểm.</p><div class="nums">${ns.map(n=>`<button class="btn ${n===G.def?'':'alt'}" data-m="solo" data-n="${n}">${n} người</button>`).join('')}</div></div>
+ <div><h3>Mở bàn online</h3><div class="field"><input id="ttl" maxlength="30" placeholder="Tên bàn (không bắt buộc)"><label>Số chỗ <select id="sn">${no.join('')}</select></label><button class="btn" data-m="create">Mở bàn</button></div><p class="small">Chỗ không có người vào thì máy chơi thay.</p></div>`;
  p.scrollIntoView({behavior:'smooth',block:'nearest'})}
 
 function renderTables(){const L=tablesList;$('#tbe').hidden=L.length>0;
  $('#tbl').innerHTML=L.map(t=>`<li><span class="gm">${esc(t.game)}</span><span class="inf">${esc(t.title)} · ${t.humans} người / ${t.seats} chỗ${t.watchers?` · ${t.watchers} người xem`:''}</span><span class="badge ${t.playing?'':'go'}">${t.playing?'Đang chơi':'Đang chờ'}</span><button class="btn ${t.playing||t.humans>=t.seats?'alt':''}" data-j="${esc(t.id)}">${t.playing||t.humans>=t.seats?'Vào xem':'Vào bàn'}</button></li>`).join('')}
 
-/* ---------- Kết nối máy chủ ---------- */
+function renderWallet(){const c=wallet?wallet.w.c:null;document.querySelectorAll('.coins').forEach(e=>e.textContent=c==null?'…':xu(c)+' xu');
+ document.querySelectorAll('[data-m=checkin]').forEach(b=>{b.disabled=!wallet||!wallet.canCheck;b.textContent=wallet&&!wallet.canCheck?'Đã điểm danh hôm nay':'Điểm danh +50.000'})}
+
+/* ================= KẾT NỐI ================= */
 const sock=io({transports:['websocket','polling']});
 let pendingJoin=new URLSearchParams(location.search).get('ban');
-function hello(){sock.emit('hello',{name:myName()||'Khách',tok})}
+function hello(){let wb=null;try{wb=JSON.parse(ls.get('bai-wallet')||'null')}catch{}sock.emit('hello',{name:myName()||'Khách',tok,wallet:wb})}
 sock.on('connect',()=>{$('#net').textContent='Đã kết nối';hello();sock.emit('lobby');
- if(mode==='online'&&S&&!S.playing)joinTable(S.id);
+ if(S&&!S.playing&&!S.priv)joinTable(S.id);
  if(pendingJoin){const id=pendingJoin;pendingJoin=null;if(!myName()){$('#nm').focus();toast('Nhập tên rồi bấm Vào bàn nhé');pendingJoin=id;return}joinTable(id)}});
-sock.on('disconnect',()=>{$('#net').textContent='Mất kết nối, đang thử lại…';if(mode==='online')toast('Mất kết nối, đang thử lại…')});
+sock.on('disconnect',()=>{$('#net').textContent='Mất kết nối, đang thử lại…';if(screen==='table')toast('Mất kết nối, đang thử lại…')});
 sock.on('tables',L=>{tablesList=Array.isArray(L)?L:[];renderTables();if(pendingJoin&&myName()){const id=pendingJoin;pendingJoin=null;joinTable(id)}});
-sock.on('state',s=>{if(!s||!GAMES[s.gid])return;mode='online';S=s;me=s.me;G=GAMES[s.gid];if(screen!=='table')enterTable();else render()});
+sock.on('toast',m=>toast(String(m)));
+sock.on('wallet',d=>{if(!d||!d.w)return;const old=wallet?wallet.w.c:null;wallet=d;ls.set('bai-wallet',JSON.stringify({w:d.w,s:d.s}));renderWallet();if(d.note){toast(d.note);fx('coin')}else if(old!=null&&d.w.c>old)fx('coin')});
+sock.on('state',s=>{if(!s||!GAMES[s.gid])return;const prev=S;S=s;me=s.me;G=GAMES[s.gid];endAt=s.left?Date.now()+s.left:0;sounds(prev,s);if(screen!=='table')enterTable();else render()});
 
 function needName(){if(myName())return false;toast('Nhập tên của bạn trước đã');$('#nm').focus();scrollTo({top:0,behavior:'smooth'});return true}
-function createTable(){if(needName())return;ls.set('bai-nm',myName());hello();sock.emit('create',{gid:G.id,seats:+$('#sn').value,title:$('#ttl').value},(e,id)=>{if(e)return toast(e);history.replaceState(null,'','?ban='+id)})}
+function createTable(priv,n){if(!priv&&needName())return;ls.set('bai-nm',myName());hello();sock.emit('create',{gid:G.id,seats:priv?n:+$('#sn').value,title:priv?'':$('#ttl').value,priv},(e,id)=>{if(e)return toast(e);if(!priv)history.replaceState(null,'','?ban='+id)})}
 function joinTable(id){if(needName()){pendingJoin=id;return}ls.set('bai-nm',myName());hello();sock.emit('join',{id},(e,tid)=>{if(e){toast(e);history.replaceState(null,'',location.pathname);return}history.replaceState(null,'','?ban='+tid)})}
 
-/* ---------- Bàn chơi ---------- */
-function enterTable(){screen='table';$('#home').hidden=true;$('#table').hidden=false;$('#rld').open=false;scrollTo(0,0);render()}
-function goHome(){clearTimeout(bt);if(mode==='online')sock.emit('leave');mode='local';S=null;screen='home';history.replaceState(null,'',location.pathname);$('#table').hidden=true;$('#home').hidden=false;sock.emit('lobby')}
-function startLocal(n){mode='local';me=0;sel.clear();S={gid:G.id,players:[{nm:myName()||'Bạn',bot:false},...BOTS.slice(0,n-1).map(nm=>({nm,bot:true}))],g:G.init(n),playing:true,host:true,rnd:1,score:Array(n).fill(0),scored:0};enterTable();changed()}
-function tally(){if(mode==='local'&&S&&S.g.over&&S.scored!==S.rnd){S.scored=S.rnd;const p=G.points(S.g)||[];S.score=S.score.map((v,i)=>v+(p[i]||0))}}
-function changed(){tally();render();bots()}
-function bots(){clearTimeout(bt);if(mode!=='local'||!S||S.g.over)return;const b=G.wait(S.g).find(i=>S.players[i].bot);if(b==null)return;
- bt=setTimeout(()=>{if(!S||mode!=='local')return;let e=G.apply(S.g,b,G.bot(S.g,b));if(e&&G.id==='tl')e=G.apply(S.g,b,{t:'pass'});if(e)return;changed()},G.id==='bc'||G.id==='bn'?450:800)}
-function doAct(a){if(!S||!a||me<0)return;
- if(mode==='online'){sock.emit('act',a,e=>{if(e)toast(e);else{sel.clear();render()}});return}
- const e=G.apply(S.g,me,a);if(e)return toast(e);sel.clear();changed()}
+/* ================= ÂM THANH THEO DIỄN BIẾN ================= */
+function sounds(p,s){if(!p||p.id!==s.id||!s.g)return;const a=p.g,b=s.g;
+ if(!a||(a.over&&!b.over)){fx('deal');return}
+ const W=GAMES[s.gid].wait;const myTurn=x=>x&&!x.over&&me>=0&&W(x).includes(me);
+ if(s.gid==='tl'){
+  if(b.toi&&!a.toi){fx('big');say('Tới trắng!')}
+  else if(b.cur&&(!a.cur||b.cur.c.join()!==a.cur.c.join())){
+   if(b.cur.chop){fx('chop');say('Chặt heo!')}
+   else if(a.cur&&a.cur.by!==b.cur.by)fx('beat');
+   else fx('card')}
+  else if(b.passed.filter(Boolean).length>a.passed.filter(Boolean).length)fx('pass')}
+ if(s.gid==='xd'){const n=x=>x.hands.reduce((t,h)=>t+h.length,0)+x.dl.length;if(n(b)>n(a))fx('card');if(me>=0&&b.hands[me].length>a.hands[me].length&&b.hands[me].every(c=>c>=0)){const v=b.hands[me];const sum=v.reduce((t,c)=>{const r=c>>2,x=r<=10?r+3:r-10;return t+Math.min(x,10)},0);if(sum>21){fx('bust');say('Quắc!')}}}
+ if(s.gid==='bc'&&b.open.filter(Boolean).length>a.open.filter(Boolean).length)fx('card');
+ if(s.gid==='ct'){const la=a.trick.length+(a.round*10),lb=b.trick.length+(b.round*10);if(lb!==la){const t=b.trick[b.trick.length-1];if(t&&!t.u)fx('pass');else if(b.trick.length>1&&t&&t.u)fx('beat');else fx('card')}}
+ if(s.gid==='bn'&&b.arr.filter(Boolean).length>a.arr.filter(Boolean).length)fx('card');
+ if(myTurn(b)&&!myTurn(a))fx('turn');
+ if(b.over&&!a.over){const d=me>=0?(s.money[me]||0):0;setTimeout(()=>{if(d>0)fx('win');else if(d<0)fx('lose');else fx('pass')},400);
+  if(s.gid==='bn'&&me>=0){const R=bnRes(b);const sap=R.P.some(r=>r.sap===me);if(sap)setTimeout(()=>say('Sập ba chi!'),900)}}}
 
-function opPanel(i,v,N){const t=v.seat(i),P=S.players[i],sc=(S.score||[])[i]||0;
- return`<div class="op ${t.on?'on':''}"><div class="nm">${esc(N[i])}${P.away?'<small>rớt mạng, máy chơi thay</small>':P.bot?'<small>máy</small>':''}</div><div class="sc"><b>${sg(sc)}</b> điểm</div><div class="tg">${esc(t.tag||'')}</div><div class="cs">${t.cs||''}</div></div>`}
+/* ================= BÀN CHƠI ================= */
+function enterTable(){screen='table';$('#home').hidden=true;$('#table').hidden=false;$('#rld').open=false;scrollTo(0,0);render()}
+function goHome(){sock.emit('leave');S=null;screen='home';history.replaceState(null,'',location.pathname);$('#table').hidden=true;$('#home').hidden=false;sock.emit('lobby')}
+function doAct(a){if(!S||!a||me<0)return;sock.emit('act',a,e=>{if(e)toast(e);else{sel.clear();render()}})}
+
+function timerBar(on){return on&&endAt?`<div class="tm"><i data-end="${endAt}" data-ms="${S.turnMs}"></i><b data-end="${endAt}"></b></div>`:''}
+function opPanel(i,v,N){const t=v.seat(i),P=S.players[i],e=(S.earn||[])[i]||0;
+ return`<div class="op ${t.on?'on':''}"><div class="nm">${esc(N[i])}${P.away?'<small>rớt mạng, máy chơi thay</small>':P.bot?'<small>máy</small>':''}</div><div class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</div><div class="tg">${esc(t.tag||'')}</div>${timerBar(t.on)}<div class="cs">${t.cs||''}</div></div>`}
 function clearSlots(){['tl','t','tr','l','r'].forEach(p=>$('#s-'+p).innerHTML='')}
 function render(){if(screen!=='table'||!S)return;
- $('#tname').textContent=G.name+(mode==='online'&&S.title?' · '+S.title:'');
- $('#tcode').textContent=mode==='online'?'Mã bàn: '+S.id:'';$('#copy').hidden=mode!=='online';
- $('#rules').innerHTML=$('#rld').open?G.rules:'';
+ $('#tname').textContent=G.name+(S.title?' · '+S.title:'');
+ $('#tcode').textContent=S.priv?'':'Mã bàn: '+S.id;$('#copy').hidden=!!S.priv;
+ $('#rules').innerHTML=$('#rld').open?G.rules+'<p><b>Tiền cược:</b> mỗi điểm là 1.000 xu. Thua không quá số xu đang có.</p>':'';
  clearSlots();
- if(mode==='online'&&!S.playing){$('#scores').innerHTML='';$('#board').classList.add('nolr');return renderWait()}
+ if(!S.playing){$('#scores').innerHTML='';$('#board').classList.add('nolr');return renderWait()}
  const n=S.players.length,N=S.players.map(p=>p.nm),v=G.view(S.g,me,N);lastV=v;
  const base=me>=0?me:0,pos=POS[n-1]||[];
  $('#board').classList.toggle('nolr',!pos.includes('l'));
  for(let k=1;k<n;k++){const i=(base+k)%n;$('#s-'+pos[k-1]).innerHTML=opPanel(i,v,N)}
- const sc=S.score||[];$('#scores').innerHTML=sc.some(x=>x)?'Điểm cộng dồn: '+S.players.map((p,i)=>`<span>${esc(p.nm)} <b>${sg(sc[i]||0)}</b></span>`).join(''):'';
- let c=v.center||'';if(S.g.over)c+=`<div class="res">${G.result(S.g,N,me)}</div>`+(S.host?'<button class="btn" data-a="again">Chia ván mới</button>':'<p class="mut">Chờ chủ bàn chia ván mới…</p>');
+ const E=S.earn||[];$('#scores').innerHTML=E.some(x=>x)?'Thắng thua ở bàn này: '+S.players.map((p,i)=>`<span>${esc(p.nm)} <b class="${E[i]>0?'up':E[i]<0?'dn':''}">${xs(E[i]||0)}</b></span>`).join(''):'';
+ let c=v.center||'';
+ if(S.g.over){const M=S.money||[];c+=`<div class="res">${G.result(S.g,N,me)}<table class="rt money"><tr><th>Người chơi</th><th>Tiền ván này</th></tr>${S.players.map((p,i)=>`<tr><td>${esc(p.nm)}</td><td class="${M[i]>0?'w':M[i]<0?'dn':''}">${xs(M[i]||0)} xu</td></tr>`).join('')}</table></div>`+(S.host?'<button class="btn" data-a="again">Chia ván mới</button>':'<p class="mut">Chờ chủ bàn chia ván mới…</p>')}
  $('#felt').innerHTML=c||'<div class="mut">…</div>';
- let m='';if(me>=0){const t=v.seat(me);m+=`<div class="mehead"><b>${esc(N[me])}</b> · <span class="sc"><b>${sg(sc[me]||0)}</b> điểm</span> <span class="tg">${esc(v.tag||t.tag||'')}</span></div>`;
+ let m='';if(me>=0){const t=v.seat(me),e=E[me]||0;m+=`<div class="mehead"><b>${esc(N[me])}</b> · <span class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</span> <span class="tg">${esc(v.tag||t.tag||'')}</span></div>`;
   if(v.mine!=null)m+=v.mine;else if(v.hand)m+=`<div class="hand ${v.pick?'pick':''}">${v.down?v.hand.map(()=>back()).join(''):v.hand.map(x=>card(x,sel.has(x)?'sel':'')).join('')}</div>`;
-  m+=`<div class="ctl">${(v.ctrls||[]).map(([a,l,p])=>`<button class="btn ${p?'':'alt'}" data-a="${a}">${l}</button>`).join('')}</div>`}
+  const myOn=!S.g.over&&G.wait(S.g).includes(me);
+  m+=`<div class="metm">${timerBar(myOn)}</div><div class="ctl">${(v.ctrls||[]).map(([a,l,p])=>`<button class="btn ${p?'':'alt'}" data-a="${a}">${l}</button>`).join('')}</div>`}
  else m=`<div style="max-width:240px;margin:0 auto">${opPanel(0,v,N)}</div><p class="mut">Bạn đang xem. Hết ván, nếu còn chỗ của máy bạn sẽ được ngồi vào.</p>`;
- m+=`<p class="st">${esc(v.status||'')}</p>`;$('#mine').innerHTML=m}
+ m+=`<p class="st">${esc(v.status||'')}</p>`;$('#mine').innerHTML=m;tickTimers()}
 
-function renderWait(){$('#mine').innerHTML='';const P=S.players,mn=Math.max(G.min,P.length);const o=[];for(let n=mn;n<=G.max;n++)o.push(`<option ${n===S.seats?'selected':''}>${n}</option>`);
+function renderWait(){$('#mine').innerHTML='';const P=S.players,mn=Math.max(G.min,P.length,2);const o=[];for(let n=mn;n<=G.max;n++)o.push(`<option ${n===S.seats?'selected':''}>${n}</option>`);
  $('#felt').innerHTML=`<div class="lob"><div class="lbl">Bàn ${esc(G.name)}: chờ bắt đầu</div><p class="mut" style="margin:0">Gửi link mời (nút “Sao chép link mời”) hoặc mã <b class="code">${esc(S.id)}</b> cho bạn bè. Bàn cũng hiện ở sảnh.</p>
  <ul>${P.map((p,i)=>`<li>${esc(p.nm)}${i===0?' (chủ bàn)':''}${i===me?' · bạn':''}</li>`).join('')}${Array.from({length:Math.max(0,S.seats-P.length)},()=>'<li class="mut">Chỗ trống</li>').join('')}</ul>
- ${S.host?`<label>Số chỗ ngồi: <select id="ln">${o.join('')}</select></label><p class="small" style="margin:0">Chỗ trống sẽ do máy chơi.</p><button class="btn" data-a="start">Bắt đầu</button>`:me<0?'<p class="mut">Bàn đã đủ người, bạn đang xem.</p>':'<p class="mut">Chờ chủ bàn bắt đầu…</p>'}</div>`}
+ ${S.host?`<label>Số chỗ ngồi: <select id="ln">${o.join('')}</select></label><p class="small" style="margin:0">Chỗ trống sẽ do máy chơi. Cược 1.000 xu mỗi điểm.</p><button class="btn" data-a="start">Bắt đầu</button>`:me<0?'<p class="mut">Bàn đã đủ người, bạn đang xem.</p>':'<p class="mut">Chờ chủ bàn bắt đầu…</p>'}</div>`}
 
-/* ---------- Sự kiện ---------- */
-document.addEventListener('click',e=>{const el=e.target.closest('[data-c],[data-a],[data-g],[data-m],[data-j],#exit,#copy');if(!el)return;
+let lastSec=-1;
+function tickTimers(){const now=Date.now();document.querySelectorAll('.tm i[data-end]').forEach(el=>{const left=Math.max(0,+el.dataset.end-now);el.style.width=(100*left/(+el.dataset.ms||1)).toFixed(1)+'%';el.classList.toggle('low',left<5000)});
+ document.querySelectorAll('.tm b[data-end]').forEach(el=>{const s=Math.ceil(Math.max(0,+el.dataset.end-now)/1000);el.textContent=s+'s'});
+ if(S&&S.g&&!S.g.over&&me>=0&&endAt&&G.wait(S.g).includes(me)){const s=Math.ceil((endAt-now)/1000);if(s!==lastSec&&s<=5&&s>0)fx('tick');lastSec=s}}
+setInterval(tickTimers,250);
+
+/* ================= SỰ KIỆN ================= */
+document.addEventListener('click',e=>{const el=e.target.closest('[data-c],[data-a],[data-g],[data-m],[data-j],[data-snd],#exit,#copy');if(!el)return;
+ if(el.dataset.snd==='music'){SND.music=!SND.music;ls.set('bai-music',SND.music?'1':'0');SND.music?musicOn():musicOff();sndButtons();return}
+ if(el.dataset.snd==='fx'){SND.fx=!SND.fx;ls.set('bai-fx',SND.fx?'1':'0');sndButtons();fx('click');return}
  if(el.id==='exit')return goHome();
  if(el.id==='copy'){const u=location.origin+'/?ban='+S.id;navigator.clipboard?.writeText(u).then(()=>toast('Đã sao chép: '+u),()=>toast('Link mời: '+u));return}
- if(el.dataset.g)return showSetup(el.dataset.g);
+ if(el.dataset.g){fx('click');return showSetup(el.dataset.g)}
  if(el.dataset.j)return joinTable(el.dataset.j);
- const m=el.dataset.m;if(m==='local')return startLocal(+el.dataset.n);if(m==='create')return createTable();
- if(el.dataset.c!=null){if(!el.closest('.pick'))return;const c=+el.dataset.c;if(G.onCard)G.onCard(c);else if(lastV?.max===1)sel=sel.has(c)?new Set():new Set([c]);else sel.has(c)?sel.delete(c):sel.add(c);render();return}
+ const m=el.dataset.m;
+ if(m==='checkin'){sock.emit('checkin',err=>{if(err)toast(err)});return}
+ if(m==='solo')return createTable(true,+el.dataset.n);if(m==='create')return createTable(false);
+ if(el.dataset.c!=null){if(!el.closest('.pick'))return;const c=+el.dataset.c;if(G.onCard)G.onCard(c);else{if(lastV?.max===1)sel=sel.has(c)?new Set():new Set([c]);else sel.has(c)?sel.delete(c):sel.add(c);fx('click')}render();return}
  const a=el.dataset.a;if(!a)return;
- if(a==='start'||a==='again'){if(mode==='online')sock.emit('start',e=>e&&toast(e));else if(S){S.g=G.init(S.players.length,S.g);S.rnd++;sel.clear();changed()}return}
+ if(a==='start'||a==='again'){sock.emit('start',err=>err&&toast(err));return}
  if(a==='clear'){sel.clear();render();return}
  if(a==='hint'){const b=G.bot(S.g,me);if(b.t==='pass')toast('Không có bài chặn được, bỏ lượt nhé');else{sel=new Set(b.c);render()}return}
  let act=G.ctrl?G.ctrl(a):null;if(act===true)return;if(!act)act={t:a,c:[...sel]};doAct(act)});
 document.addEventListener('change',e=>{if(e.target.id==='ln')sock.emit('seats',+e.target.value)});
-$('#rld').addEventListener('toggle',()=>{$('#rules').innerHTML=$('#rld').open&&G?G.rules:''});
+$('#rld').addEventListener('toggle',()=>{render()});
 }
 </script>
 </body></html>
