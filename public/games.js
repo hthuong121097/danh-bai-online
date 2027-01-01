@@ -53,6 +53,33 @@ function tlToi(h,first){const cnt=Array(13).fill(0);h.forEach(c=>cnt[rk(c)]++);
  if(cnt.reduce((a,x)=>a+(x>>1),0)>=6)return'6 đôi';
  if(h.every(c=>su(c)>1)||h.every(c=>su(c)<2))return'Đồng màu';
  return null}
+
+// Máy chơi mức khó: chia bài thành bộ, giữ heo/hàng, chặn người sắp về
+function tlPlan(h){let rest=[...h].sort((a,b)=>a-b);const out=[];const G=()=>{const g=Array.from({length:13},()=>[]);rest.forEach(c=>g[rk(c)].push(c));return g};
+ let g=G();for(let r=0;r<13;r++)if(g[r].length===4){out.push(g[r]);rest=rest.filter(c=>rk(c)!==r)}
+ for(const need of[2,1])for(;;){g=G();let best=null;for(let s=0;s<12;s++){let e=s;while(e<12&&g[e].length>=need)e++;if(e-s>=3&&(!best||e-s>best[1]-best[0]))best=[s,e]}if(!best)break;const cs=[];for(let r=best[0];r<best[1];r++)cs.push(...g[r].slice(0,need));out.push(cs.sort((a,b)=>a-b));rest=rest.filter(c=>!cs.includes(c))}
+ g=G();for(let r=0;r<13;r++)if(g[r].length)out.push(g[r]);return out}
+function tlHard(st,p){const h=st.hands[p],n=st.hands.length,all=tlCombo(h),play=c=>({t:'play',c});
+ if(all&&(!st.cur||tlBeats(all,st.cur.k)))return play(h);
+ const act=seats(n).filter(i=>i!==p&&!st.fin.includes(i)),minO=Math.min(...act.map(i=>st.hands[i].length));
+ const plan=tlPlan(h),big=cs=>{const k=tlCombo(cs);return!!k&&(k.t==='4'||(k.t==='p'&&k.n>=3)||cs.some(c=>rk(c)===12))};
+ const cost=cs=>plan.reduce((t,P)=>{const u=P.filter(c=>cs.includes(c)).length;return t+(u&&u<P.length?P.length:0)},0);
+ if(!st.cur){
+  if(st.must!=null){const P=plan.find(P=>P.includes(st.must)&&tlCombo(P));return play(P||[st.must])}
+  if(plan.length===2){const t=plan.find(big);if(t)return play(t)}
+  let cand=plan.filter(P=>!big(P));if(!cand.length)cand=plan;
+  if(minO===1){const m=cand.filter(P=>P.length>1);if(m.length)cand=m;else return play([h[h.length-1]])}
+  cand.sort((a,b)=>a[0]-b[0]||b.length-a.length);return play(cand[0])}
+ const k=st.cur.k;let o=tlGen(h,k.t,k.n,k.h);
+ for(const[t,m]of[['p',3],['4',1],['p',4],['p',5],['p',6]])for(const x of tlGen(h,t,m,-1)){const kk=tlCombo(x);if(kk&&(kk.t!==k.t||kk.n!==k.n)&&tlBeats(kk,k))o.push(x)}
+ if(!o.length)return{t:'pass'};
+ const gain=tlVal(k,st.cur.c)>0,chops=o.filter(x=>{const kk=tlCombo(x);return kk.t==='4'||kk.t==='p'});
+ if(gain&&chops.length){chops.sort((a,b)=>cost(a)-cost(b)||a.length-b.length);return play(chops[0])}
+ const threat=st.hands[st.cur.by].length<=3||minO<=2;
+ if(minO===1&&k.t==='1'){o.sort((a,b)=>b[0]-a[0]);return play(o[0])}
+ const sc=x=>cost(x)*10+(big(x)?30:0)+x[x.length-1]/8;o.sort((a,b)=>sc(a)-sc(b));const x=o[0];
+ if(!threat&&(big(x)&&h.length>5||cost(x)>=3&&h.length>6))return{t:'pass'};
+ return play(x)}
 const TLRANK={2:[3,-3],3:[3,0,-3],4:[3,1,-1,-3]};
 const tlRankName=(k,n)=>k===n-1?'Bét':['Nhất','Nhì','Ba'][k];
 function tlNew(st,i){st.cur=null;st.passed=st.passed.map(()=>false);st.turn=i;st.lead=i}
@@ -88,7 +115,7 @@ const TL={id:'tl',name:'Tiến lên miền Nam',min:2,max:4,def:4,blurb:'Đánh 
   if(!st.hands[p].length){st.fin=[p];st.cong=seats(n).filter(i=>i!==p&&!st.played[i]);tlFinish(st);return null}
   tlAdv(st);return null},
  canBeat(st,p){if(!st.cur)return true;const h=st.hands[p],k=st.cur.k,all=tlCombo(h);if(all&&tlBeats(all,k))return true;if(tlGen(h,k.t,k.n,k.h).length)return true;for(const[t,n]of[['p',3],['4',1],['p',4],['p',5],['p',6]])for(const x of tlGen(h,t,n,-1))if(tlBeats(tlCombo(x),k))return true;return false},
- bot(st,p){const h=st.hands[p],all=tlCombo(h);
+ botEasy(st,p){const h=st.hands[p],all=tlCombo(h);
   if(st.cur){const k=st.cur.k;if(all&&tlBeats(all,k))return{t:'play',c:h};
    let o=tlGen(h,k.t,k.n,k.h);
    if(!o.length){for(const[t,n]of[['p',3],['4',1],['p',4],['p',5]])for(const x of tlGen(h,t,n,-1))if(tlBeats(tlCombo(x),k))o.push(x)}
@@ -101,6 +128,7 @@ const TL={id:'tl',name:'Tiến lên miền Nam',min:2,max:4,def:4,blurb:'Đánh 
   for(let L=12;L>=3;L--){const s=tlGen(h,'s',L,-1).find(x=>rk(x[0])===r);if(s)return{t:'play',c:s}}
   const g=h.filter(x=>rk(x)===r);if(r!==12&&g.length<=3)return{t:'play',c:g};
   return{t:'play',c:[c]}},
+ bot(st,p){return tlHard(st,p)},
  view(st,me,N){const n=st.hands.length,rn=i=>{if(!st.over)return'';if(i===st.fin[0])return st.toi?'Tới trắng':'Về nhất';const L=st.left&&st.left[i];return L?`Còn ${L.n} lá · ${sg(-L.v)}`:''};
   const ch=st.cur&&st.cur.chop;
   return{seat:i=>({on:!st.over&&st.turn===i,tag:rn(i)?rn(i)+(st.cong&&st.cong.includes(i)?' · cóng':''):(st.passed[i]?'Bỏ lượt':st.turn===i&&!st.over?'Đang đánh':''),cs:st.over?(st.hands[i].length?cards(st.hands[i]):''):backs(st.hands[i].length)}),
@@ -137,7 +165,7 @@ const XD={id:'xd',name:'Xì dách',min:1,max:6,def:4,blurb:'Rút bài cho gần 
   if(a.t==='hit'){if(h.length>=5)return'Đã đủ 5 lá';h.push(st.d.pop());if(xdPts(h)>21||h.length===5){st.stood[p]=true;xdNext(st)}return null}
   if(a.t==='stand'){if(xdPts(h)<16)return'Chưa đủ 16 điểm (non), phải rút thêm';st.stood[p]=true;xdNext(st);return null}
   return'Thao tác không hợp lệ'},
- bot(st,p){const h=st.hands[p],v=xdPts(h);return{t:v<16||(v<18&&h.length<4&&Math.random()<.35)?'hit':'stand'}},
+ bot(st,p){const h=st.hands[p],v=xdPts(h);return{t:v<17&&h.length<5?'hit':'stand'}},
  view(st,me,N){const res=i=>['Thua','Hòa','Thắng'][xdCmp(st.hands[i],st.dl)+1];
   return{seat:i=>({on:st.turn===i,tag:st.over?res(i)+' · '+xdName(st.hands[i]):st.stood[i]?'Đã dằn':st.turn===i?'Đang rút':'',cs:st.over?cards(st.hands[i]):backs(st.hands[i].length)}),
    center:`<div class="lbl">Nhà cái${st.over?': '+xdName(st.dl):''}</div><div class="row">${st.over?st.dl.map(c=>card(c,'')).join(''):st.dl.map(()=>back()).join('')}</div>`,
@@ -258,8 +286,66 @@ const BN={id:'bn',name:'Binh (xập xám)',min:2,max:4,def:4,blurb:'Xếp 13 lá
  result(st,N,me){const R=bnRes(st);const ord=seats(st.hands.length).sort((a,b)=>R.net[b]-R.net[a]);
   return'<table class="rt"><tr><th>Người chơi</th><th>Tổng chi</th><th>Ghi chú</th></tr>'+ord.map((i,k)=>{const x=R.I[i];const sap=R.P.filter(r=>r.sap===i).length;const note=x.sp?'Mậu binh: '+x.sp[1]:x.l?'Binh lủng':sap?`Sập ${sap} người`:'';return`<tr><td class="${k?'':'w'}">${esc(N[i])}</td><td class="${R.net[i]>0?'w':''}">${sg(R.net[i])}</td><td>${note}</td></tr>`}).join('')+'</table>'}};
 
-const GAMES={tl:TL,xd:XD,bc:BC,ct:CT,bn:BN};
 
-const API={GAMES,card,cards,back,backs,esc,seats,sg,bnBest,bnSuggest,bnEval,bnLung,bnSpecial,bnRes,BNN,cmpv};
+/* ================= DOMINO ================= */
+const DMT=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)DMT.push([a,b]);
+const dmPip=id=>DMT[id][0]+DMT[id][1];
+const PIPS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const dmHalf=v=>`<i class="dh">${[0,1,2,3,4,5,6,7,8].map(k=>`<b class="${PIPS[v].includes(k)?'on':''}"></b>`).join('')}</i>`;
+const dmTile=(id,o='',a,b)=>{const t=DMT[id];if(a==null){a=t[0];b=t[1]}return`<div class="dmt ${a===b?'dbl':''} ${o}" data-c="${id}">${dmHalf(a)}${dmHalf(b)}</div>`};
+const dmBacks=n=>n?`<div class="stk"><div class="dmt bkt"></div><b class="cnt">${n}</b></div>`:'';
+const dmFits=(id,v)=>DMT[id][0]===v||DMT[id][1]===v;
+function dmPlayable(st,p){const h=st.hands[p];if(!st.chain.length)return h.slice();return h.filter(id=>dmFits(id,st.L)||dmFits(id,st.R))}
+function dmFinish(st,w){const n=st.hands.length;st.win=w;st.left=Array(n).fill(null);
+ seats(n).filter(i=>i!==w).forEach(i=>{const v=st.hands[i].reduce((t,id)=>t+dmPip(id),0),pay=Math.max(1,Math.ceil(v/5));st.left[i]={n:st.hands[i].length,pips:v,pay};st.pt[i]-=pay;st.pt[w]+=pay});st.over=true}
+const DM={id:'dm',name:'Domino',min:2,max:4,def:4,blurb:'Nối quân cùng số nút ở hai đầu. Hết quân trước là thắng.',art:[],
+ artHtml:`<div class="row">${dmTile(27,'sm')}${dmTile(20,'sm')}${dmTile(10,'sm')}</div>`,
+ rules:'<p><b>Bộ quân:</b> 28 quân domino từ 0-0 đến 6-6. Mỗi người 7 quân, số còn lại úp làm nọc để bốc (4 người thì hết nọc).</p><p><b>Đánh:</b> ván đầu, ai có quân đôi lớn nhất (6-6, 5-5…) đi trước; các ván sau người thắng ván trước đi trước. Mỗi lượt nối 1 quân vào một trong hai đầu, số nút ở chỗ nối phải bằng nhau. Không nối được thì bốc nọc cho tới khi nối được; hết nọc thì bỏ lượt.</p><p><b>Thắng:</b> ai đánh hết quân trước thắng. Nếu mọi người đều bí (chặn bài) thì ai còn ít nút nhất thắng. Mỗi người thua trả theo số nút còn trên tay: cứ 5 nút là 1 điểm (làm tròn lên, ít nhất 1 điểm).</p>',
+ init(n,prev){const d=[...Array(28).keys()];for(let i=27;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+  const h=[];for(let i=0;i<n;i++)h.push(d.slice(i*7,i*7+7).sort((a,b)=>a-b));
+  let s=0;if(prev&&prev.win!=null&&prev.win<n)s=prev.win;else{let best=-1;h.forEach((x,i)=>x.forEach(id=>{const t=DMT[id],v=(t[0]===t[1]?100:0)+t[0]+t[1];if(v>best){best=v;s=i}}))}
+  return{hands:h,bone:d.slice(n*7),chain:[],L:-1,R:-1,turn:s,passes:0,over:false,pt:Array(n).fill(0),win:null,miss:h.map(()=>[]),drew:Array(n).fill(0),blocked:false,last:null}},
+ wait:st=>st.over?[]:[st.turn],
+ points:st=>st.pt,
+ apply(st,p,a){if(st.over)return'Ván đã kết thúc';if(p!==st.turn)return'Chưa tới lượt bạn';const n=st.hands.length,pl=dmPlayable(st,p);
+  if(a.t==='draw'){if(pl.length)return'Bạn còn quân nối được, không cần bốc';if(!st.bone.length)return'Hết nọc rồi, hãy bỏ lượt';st.hands[p].push(st.bone.pop());st.hands[p].sort((x,y)=>x-y);st.drew[p]++;st.last={t:'draw',p};return null}
+  if(a.t==='pass'){if(pl.length)return'Bạn còn quân nối được';if(st.bone.length)return'Còn nọc, hãy bốc thêm';st.miss[p].push(st.L,st.R);st.passes++;st.last={t:'pass',p};
+   if(st.passes>=n){let w=0,bv=1e9;st.hands.forEach((x,i)=>{const v=x.reduce((t,id)=>t+dmPip(id),0)*100+x.length;if(v<bv){bv=v;w=i}});st.blocked=true;dmFinish(st,w);return null}
+   st.turn=(p+1)%n;return null}
+  if(a.t!=='play')return'Thao tác không hợp lệ';
+  const id=Number(Array.isArray(a.c)?a.c[0]:a.c);if(!st.hands[p].includes(id))return'Quân này không có trong tay';
+  const[x,y]=DMT[id];
+  if(!st.chain.length){st.chain.push({id,a:x,b:y});st.L=x;st.R=y}
+  else{let side=a.side;const fl=dmFits(id,st.L),fr=dmFits(id,st.R);if(!fl&&!fr)return'Quân này không nối được';
+   if(side!=='L'&&side!=='R')side=fl?'L':'R';if(side==='L'&&!fl)return'Không nối được vào đầu trái';if(side==='R'&&!fr)return'Không nối được vào đầu phải';
+   if(side==='L'){const o=y===st.L?{id,a:x,b:y}:{id,a:y,b:x};st.chain.unshift(o);st.L=o.a}else{const o=x===st.R?{id,a:x,b:y}:{id,a:y,b:x};st.chain.push(o);st.R=o.b}}
+  st.hands[p]=st.hands[p].filter(t=>t!==id);st.passes=0;st.last={t:'play',p,id};
+  if(!st.hands[p].length){dmFinish(st,p);return null}
+  st.turn=(p+1)%n;return null},
+ bot(st,p){const pl=dmPlayable(st,p);if(!pl.length)return{t:st.bone.length?'draw':'pass'};const n=st.hands.length,nx=(p+1)%n,h=st.hands[p];let best=null;
+  for(const id of pl){const[x,y]=DMT[id];const sides=!st.chain.length?['L']:['L','R'].filter(s=>dmFits(id,s==='L'?st.L:st.R));
+   for(const s of sides){let L=st.L,R=st.R;if(!st.chain.length){L=x;R=y}else if(s==='L')L=(y===st.L?x:y);else R=(x===st.R?y:x);
+    const rest=h.filter(t=>t!==id),keep=rest.filter(t=>dmFits(t,L)||dmFits(t,R)).length;
+    const sc=x+y+(x===y?4:0)+(st.miss[nx].includes(L)||st.miss[nx].includes(R)?6:0)+Math.min(keep,3)*2;
+    if(!best||sc>best.sc)best={sc,id,s}}}
+  return{t:'play',c:best.id,side:best.s}},
+ view(st,me,N){const n=st.hands.length,sel=DM._sel;
+  const tag=i=>{if(st.over){if(i===st.win)return st.blocked?'Ít nút nhất · thắng':'Hết quân · thắng';const L=st.left[i];return L?`Còn ${L.pips} nút · −${L.pay}`:''}
+   if(st.last&&st.last.p===i&&st.last.t==='pass')return'Bỏ lượt';if(st.turn===i)return st.drew[i]&&st.last&&st.last.t==='draw'&&st.last.p===i?'Đang bốc nọc':'Đang đánh';return''};
+  const chain=st.chain.length?`<div class="dmc">${st.chain.map(o=>dmTile(o.id,st.last&&st.last.id===o.id?'nw':'',o.a,o.b)).join('')}</div>`:'<div class="mut">Chưa có quân nào trên bàn</div>';
+  const my=me>=0&&!st.over&&st.turn===me,pl=my?dmPlayable(st,me):[];
+  let ctrls=[],status='';
+  if(my){if(!pl.length){ctrls=st.bone.length?[['draw','Bốc 1 quân',1]]:[['pass','Bỏ lượt',1]];status=st.bone.length?'Không có quân nối được: bốc nọc':'Không nối được và hết nọc: bỏ lượt'}
+   else if(sel!=null&&pl.includes(sel)&&st.chain.length&&dmFits(sel,st.L)&&dmFits(sel,st.R)&&st.L!==st.R){ctrls=[['dmL','Đặt đầu trái',1],['dmR','Đặt đầu phải',1]];status='Quân này nối được cả hai đầu: chọn đầu'}
+   else{ctrls=[['dmplay','Đánh',1]];status=st.chain.length?`Chọn quân có ${st.L} hoặc ${st.R} nút để nối`:'Bạn đi đầu: chọn 1 quân bất kỳ'}}
+  else if(!st.over)status=`Chờ ${N[st.turn]}…`;
+  return{seat:i=>({on:!st.over&&st.turn===i,tag:tag(i),cs:st.over?(st.hands[i].length?`<div class="row">${st.hands[i].map(id=>dmTile(id,'sm')).join('')}</div>`:''):dmBacks(st.hands[i].length)}),
+   center:`<div class="lbl">${st.chain.length?`Hai đầu: <b>${st.L}</b> · <b>${st.R}</b>`:'Domino'}${st.bone.length?` · Nọc còn ${st.bone.length}`:''}</div>${chain}`,
+   mine:me>=0?`<div class="dmh ${my?'pick':''}">${st.hands[me].map(id=>dmTile(id,(sel===id?'sel ':'')+(my&&!pl.includes(id)?'dim':''))).join('')}</div>`:null,
+   ctrls,status}},
+ result(st,N){return`<p class="w">${esc(N[st.win])} thắng!</p>`}};
+const GAMES={tl:TL,xd:XD,bc:BC,ct:CT,bn:BN,dm:DM};
+
+const API={GAMES,DMT,dmTile,card,cards,back,backs,esc,seats,sg,bnBest,bnSuggest,bnEval,bnLung,bnSpecial,bnRes,BNN,cmpv};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;else root.BAI=API;
 })(this);
