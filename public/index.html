@@ -436,6 +436,7 @@ const FX={
  heavy(){FX.whoosh(0,.25);FX.slapR(.3,1);FX.thumpS(.3,.5)},
  fanfare(){[[523,659,784],[587,740,880],[784,988,1175,1568]].forEach((ch,j)=>ch.forEach(f=>tone(f,j<2?.18:.7,'sawtooth',.06,j*.2)));FX.coins()}};
 function fx(name,...a){if(!SND.fx||!actx())return;if(SND.ctx.state!=='running'){try{SND.ctx.resume()}catch{}}try{FX[name](...a)}catch{}}
+['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(SND.fx&&(!SND.ctx||SND.ctx.state!=='running'))actx()},{capture:true,passive:true}));
 function sndButtons(){document.querySelectorAll('[data-snd=fx]').forEach(b=>b.textContent='Tiếng: '+(SND.fx?'bật':'tắt'))}
 // Mở khóa âm thanh trên điện thoại: iPhone/Android chỉ cho phát tiếng sau khi người dùng chạm,
 // và iPhone để chế độ im lặng sẽ tắt tiếng Web Audio nếu không khai báo phiên phát nhạc.
