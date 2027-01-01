@@ -215,7 +215,7 @@ function bnThreeStraights(h){C13=C13||combs(seats(13),5);C8=C8||combs(seats(8),5
  for(const a of C13){const ea=eval5(a.map(i=>h[i]));if(ea[0]!==4&&ea[0]!==8)continue;const rest=seats(13).filter(i=>!a.includes(i));
   for(const bi of C8){const b=bi.map(i=>rest[i]),eb=eval5(b.map(i=>h[i]));if(eb[0]!==4&&eb[0]!==8)continue;const c=rest.filter(i=>!b.includes(i));if(isStr3(c.map(i=>h[i])))return true}}
  return false}
-function bnSpecial(h){const v=h.map(hv);if(new Set(v).size===13)return[24,'Sảnh rồng'];
+function bnSpecial(h){const v=h.map(hv);if(new Set(v).size===13)return[12,'Sảnh rồng'];
  const sc=[0,0,0,0];h.forEach(c=>sc[su(c)]++);if(['3,5,5','5,8','3,10','13'].includes(sc.filter(Boolean).sort((a,b)=>a-b).join()))return[6,'Ba thùng'];
  const cnt={};v.forEach(x=>cnt[x]=(cnt[x]||0)+1);if(Object.values(cnt).reduce((s,n)=>s+(n>>1),0)>=6)return[6,'Lục phé bôn'];
  if(bnThreeStraights(h))return[6,'Ba sảnh'];
@@ -227,18 +227,18 @@ function bnRes(st){const n=st.hands.length;
  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=I[i],b=I[j];const r={i,j,chi:[],kind:'',s:0};
   if(a.sp||b.sp){const x=a.sp?a.sp[0]:0,y=b.sp?b.sp[0]:0;r.kind='sp';r.s=x===y?0:x>y?x:-y}
   else if(a.l||b.l){r.kind='lung';r.s=a.l&&b.l?0:a.l?-6:6}
-  else{let wa=0,wb=0;for(let k=0;k<3;k++){const c=cmpv(a.e[k],b.e[k]);const v=c>0?bnChi(k,a.e[k]):c<0?-bnChi(k,b.e[k]):0;if(c>0)wa++;if(c<0)wb++;r.chi.push(v);r.s+=v}if(wa===3||wb===3){r.sap=wa===3?i:j;r.s*=2}}
+  else{let wa=0,wb=0;for(let k=0;k<3;k++){const c=cmpv(a.e[k],b.e[k]);const v=c;if(c>0)wa++;if(c<0)wb++;r.chi.push(v);r.s+=v}if(wa===3||wb===3){r.sap=wa===3?i:j;r.s*=2}}
   net[i]+=r.s;net[j]-=r.s;P.push(r)}
  return{I,P,net}}
 function bnBest(h){C13=C13||combs(seats(13),5);C8=C8||combs(seats(8),5);const cache=new Map(),ev=ix=>{const k=ix.join();let e=cache.get(k);if(!e){e=eval5(ix.map(i=>h[i]));cache.set(k,e)}return e};
- const sc=(e,k)=>e[0]+(e[1]||0)/15+(e[2]||0)/225+(bnChi(k,e)-1)*.4;let best=null,bs=-1;
+ const sc=(e,k)=>e[0]+(e[1]||0)/15+(e[2]||0)/225;let best=null,bs=-1;
  for(const a of C13){const ea=ev(a),rest=seats(13).filter(i=>!a.includes(i));
   for(const bi of C8){const b=bi.map(i=>rest[i]),eb=ev(b);if(cmpv(ea,eb)<0)continue;const c=rest.filter(i=>!b.includes(i)),ec=eval3(c.map(i=>h[i]));if(cmpv(eb,ec)<0)continue;
    const s=sc(ea,0)+sc(eb,1)*1.2+sc(ec,2)*1.5;if(s>bs){bs=s;best=[a,b,c]}}}
  return best.map(x=>x.map(i=>h[i]))}
 // Vài cách xếp hay, khác nhau, để gợi ý
 function bnSuggest(h,k){C13=C13||combs(seats(13),5);C8=C8||combs(seats(8),5);const cache=new Map(),ev=ix=>{const key=ix.join();let e=cache.get(key);if(!e){e=eval5(ix.map(i=>h[i]));cache.set(key,e)}return e};
- const sc=(e,q)=>e[0]+(e[1]||0)/15+(e[2]||0)/225+(bnChi(q,e)-1)*.4;const best=new Map();
+ const sc=(e,q)=>e[0]+(e[1]||0)/15+(e[2]||0)/225;const best=new Map();
  for(const a of C13){const ea=ev(a),rest=seats(13).filter(i=>!a.includes(i));
   for(const bi of C8){const b=bi.map(i=>rest[i]),eb=ev(b);if(cmpv(ea,eb)<0)continue;const c=rest.filter(i=>!b.includes(i)),ec=eval3(c.map(i=>h[i]));if(cmpv(eb,ec)<0)continue;
    const key=[ea[0],eb[0],ec[0]].join();const s=sc(ea,0)+sc(eb,1)*1.2+sc(ec,2)*1.5;const cur=best.get(key);if(!cur||s>cur.s)best.set(key,{s,x:[a,b,c]})}}
@@ -246,7 +246,7 @@ function bnSuggest(h,k){C13=C13||combs(seats(13),5);C8=C8||combs(seats(8),5);con
  return list.map(v=>v.x.map(x=>x.map(i=>h[i])))}
 const bnDesc=x=>x.sp?'Mậu binh: '+x.sp[1]:x.l?'Binh lủng':[2,1,0].map(k=>BNN[x.e[k][0]]).join(' · ');
 const BN={id:'bn',name:'Binh (xập xám)',min:2,max:4,def:4,blurb:'Xếp 13 lá thành 3 chi, so từng chi với từng người. Tính chi rõ ràng.',art:[31,35,39,43,47],
- rules:'<p>Mỗi người 13 lá, xếp 3 chi: <b>chi 1</b> (dưới, 5 lá) ≥ <b>chi 2</b> (giữa, 5 lá) ≥ <b>chi 3</b> (trên, 3 lá). Xếp sai thứ tự là <b>binh lủng</b>.</p><p>Mạnh yếu: thùng phá sảnh &gt; tứ quý &gt; cù lũ &gt; thùng &gt; sảnh &gt; sám cô &gt; thú &gt; đôi &gt; mậu thầu.</p><p><b>Tính chi:</b> mỗi người so với từng người còn lại, từng chi một. Thắng chi được 1 chi, thua mất 1. Thưởng khi thắng chi bằng: chi 1 tứ quý 4, thùng phá sảnh 5; chi 2 cù lũ 2, tứ quý 8, thùng phá sảnh 10; chi 3 sám cô 3. Thắng cả 3 chi (<b>sập</b>) thì nhân đôi.</p><p><b>Binh lủng</b> thua 6 chi với mỗi người. <b>Mậu binh</b> thắng trắng mỗi người, không cần so: sảnh rồng 24 chi; ba thùng, ba sảnh, lục phé bôn 6 chi.</p>',
+ rules:'<p>Mỗi người 13 lá, xếp 3 chi: <b>chi 1</b> (dưới, 5 lá) ≥ <b>chi 2</b> (giữa, 5 lá) ≥ <b>chi 3</b> (trên, 3 lá). Xếp sai thứ tự là <b>binh lủng</b>.</p><p>Mạnh yếu: thùng phá sảnh &gt; tứ quý &gt; cù lũ &gt; thùng &gt; sảnh &gt; sám cô &gt; thú &gt; đôi &gt; mậu thầu.</p><p><b>Tính chi:</b> mọi người xếp xong thì cùng lật bài, so lần lượt chi 1, chi 2, chi 3 với từng người. Mỗi chi thắng được 1 chi, thua mất 1 chi, bằng nhau thì hòa. Thắng cả 3 chi với một người (<b>sập</b>) thì ăn gấp đôi người đó.</p><p><b>Binh lủng</b> thua 6 chi với mỗi người. <b>Mậu binh</b> thắng trắng mỗi người, không cần so: sảnh rồng 12 chi; ba thùng, ba sảnh, lục phé bôn 6 chi.</p>',
  init(n){const d=deck(),h=[];for(let i=0;i<n;i++)h.push(d.slice(i*13,i*13+13).sort((a,b)=>hv(a)-hv(b)||su(a)-su(b)));return{id:Math.random().toString(36).slice(2,8),hands:h,arr:Array(n).fill(null),over:false,sp:null}},
  wait:st=>st.over?[]:seats(st.hands.length).filter(i=>!st.arr[i]),
  points:st=>bnRes(st).net,
@@ -256,15 +256,7 @@ const BN={id:'bn',name:'Binh (xập xám)',min:2,max:4,def:4,blurb:'Xếp 13 lá
   st.arr[p]=A.map(r=>r.map(Number));if(st.arr.every(Boolean)){st.sp=st.hands.map(bnSpecial);st.over=true}return null},
  bot(st,p){return{t:'done',arr:bnBest(st.hands[p])}},
  result(st,N,me){const R=bnRes(st);const ord=seats(st.hands.length).sort((a,b)=>R.net[b]-R.net[a]);
-  let h='<table class="rt"><tr><th>Người chơi</th><th>Bài (chi 3 · chi 2 · chi 1)</th><th>Tổng chi</th></tr>'+ord.map((i,k)=>`<tr><td class="${k?'':'w'}">${esc(N[i])}</td><td>${bnDesc(R.I[i])}</td><td class="${R.net[i]>0?'w':''}">${sg(R.net[i])}</td></tr>`).join('')+'</table>';
-  const pairs=[...R.P].sort((x,y)=>((y.i===me||y.j===me)?1:0)-((x.i===me||x.j===me)?1:0));
-  h+='<div class="pairs"><div class="lbl">So từng cặp</div>'+pairs.map(r=>{let a=r.i,b=r.j,s=r.s,chi=r.chi;if(b===me){[a,b]=[b,a];s=-s;chi=chi.map(v=>-v)}
-   const A=R.I[a],B=R.I[b];let body='';
-   if(r.kind==='sp'){body=s===0?'Cùng mậu binh, hòa':s>0?`${esc(N[a])} mậu binh ${A.sp[1]}, thắng trắng`:`${esc(N[b])} mậu binh ${B.sp[1]}, thắng trắng`}
-   else if(r.kind==='lung'){body=s===0?'Cả hai binh lủng, hòa':s>0?`${esc(N[b])} binh lủng, thua 6 chi`:`${esc(N[a])} binh lủng, thua 6 chi`}
-   else body=[0,1,2].map(k=>{const v=chi[k],ea=A.e[k],eb=B.e[k];return`<span class="ck">Chi ${k+1}: ${BNN[ea[0]]} vs ${BNN[eb[0]]} → ${v>0?esc(N[a])+' +'+v:v<0?esc(N[b])+' +'+(-v):'hòa'}</span>`}).join('')+(r.sap!=null?`<span class="ck w">Sập 3 chi: nhân đôi</span>`:'');
-   return`<div class="pair"><div><b>${esc(N[a])}</b> vs <b>${esc(N[b])}</b>: <b class="${s>0?'w':''}">${s===0?'hòa':(s>0?esc(N[a]):esc(N[b]))+' ăn '+Math.abs(s)+' chi'}</b></div><div class="cks">${body}</div></div>`}).join('')+'</div>';
-  return h}};
+  return'<table class="rt"><tr><th>Người chơi</th><th>Tổng chi</th><th>Ghi chú</th></tr>'+ord.map((i,k)=>{const x=R.I[i];const sap=R.P.filter(r=>r.sap===i).length;const note=x.sp?'Mậu binh: '+x.sp[1]:x.l?'Binh lủng':sap?`Sập ${sap} người`:'';return`<tr><td class="${k?'':'w'}">${esc(N[i])}</td><td class="${R.net[i]>0?'w':''}">${sg(R.net[i])}</td><td>${note}</td></tr>`}).join('')+'</table>'}};
 
 const GAMES={tl:TL,xd:XD,bc:BC,ct:CT,bn:BN};
 
