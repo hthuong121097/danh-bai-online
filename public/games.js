@@ -87,6 +87,7 @@ const TL={id:'tl',name:'Tiến lên miền Nam',min:2,max:4,def:4,blurb:'Đánh 
   st.hands[p]=st.hands[p].filter(c=>!cs.includes(c));st.cur={k,c:cs,by:p,chop:chop?{from:prev.by,v:chop}:null,chain:chop||0};st.lead=p;
   if(!st.hands[p].length){st.fin=[p];st.cong=seats(n).filter(i=>i!==p&&!st.played[i]);tlFinish(st);return null}
   tlAdv(st);return null},
+ canBeat(st,p){if(!st.cur)return true;const h=st.hands[p],k=st.cur.k,all=tlCombo(h);if(all&&tlBeats(all,k))return true;if(tlGen(h,k.t,k.n,k.h).length)return true;for(const[t,n]of[['p',3],['4',1],['p',4],['p',5],['p',6]])for(const x of tlGen(h,t,n,-1))if(tlBeats(tlCombo(x),k))return true;return false},
  bot(st,p){const h=st.hands[p],all=tlCombo(h);
   if(st.cur){const k=st.cur.k;if(all&&tlBeats(all,k))return{t:'play',c:h};
    let o=tlGen(h,k.t,k.n,k.h);
