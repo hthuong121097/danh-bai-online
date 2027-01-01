@@ -35,13 +35,14 @@ const io = new Server(server);
 const BET = 1000;          // 1 điểm = 1.000 xu
 const DAILY = 50000;       // vốn ngày và quà điểm danh
 const START = 50000;       // vốn người mới
-const TURN_MS = { tl: 25000, xd: 20000, ct: 20000, bc: 15000, bn: 90000 };
+const TURN_MS = { tl: 25000, xd: 20000, ct: 20000, bc: 15000, bn: 90000, dm: 20000 };
 const SECRET = process.env.SECRET || 'doi-chuoi-nay-trong-bien-SECRET';
 const BOTS = ['Tí', 'Tèo', 'Bin', 'Na', 'Sóc', 'Mít', 'Bơ'];
 
 const tables = new Map(); // id -> bàn
 const wallets = new Map(); // tok -> ví
 const clean = (s, n = 16) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+const newCode = () => { let id; do { id = String(1000 + Math.floor(Math.random() * 9000)); } while (tables.has(id)); return id; };
 const newId = () => { let id; do { id = Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random() * 31 | 0]).join(''); } while (tables.has(id)); return id; };
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // ngày giờ Việt Nam
 
@@ -80,12 +81,13 @@ const fails = new Map(); // chặn đoán PIN: sai 5 lần khóa 10 phút
 function saveWallet(w) {
   if (!w || !w.acc) return;
   clearTimeout(w.st);
-  w.st = setTimeout(() => saveUser(w.acc, { c: w.c, d: w.d, v: w.v, seen: new Date() }).catch(e => console.error('Lưu ví lỗi', e.message)), 400);
+  w.st = setTimeout(() => saveUser(w.acc, { c: w.c, d: w.d, v: w.v, games: w.games || 0, win: w.win || 0, chops: w.chops || 0, wk: w.wk || '', wch: w.wch || 0, seen: new Date() }).catch(e => console.error('Lưu ví lỗi', e.message)), 400);
 }
+const weekKey = () => { const d = new Date(Date.now() + 7 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 function walletFromUser(u) {
   const tok = 'u:' + u._id;
   if (wallets.has(tok)) return wallets.get(tok);
-  const w = { id: tok, c: Math.max(0, Math.floor(u.c || 0)), d: u.d || '', v: u.v || '', acc: u._id };
+  const w = { id: tok, c: Math.max(0, Math.floor(u.c || 0)), d: u.d || '', v: u.v || '', acc: u._id, name: u.name, games: u.games || 0, win: u.win || 0, chops: u.chops || 0, wk: u.wk || '', wch: u.wch || 0 };
   wallets.set(tok, w); return w;
 }
 
@@ -127,6 +129,7 @@ function redact(gid, g, me) {
     st.trick = st.trick.map(fold);
     if (st.last) st.last.t = st.last.t.map(fold);
   }
+  if (gid === 'dm' && !st.over) { st.hands = st.hands.map(hide); st.bone = st.bone.map(() => -1); }
   if (gid === 'bn' && !st.over) { st.hands = st.hands.map(hide); st.arr = st.arr.map((a, i) => (i === me ? a : a ? 1 : null)); }
   return st;
 }
@@ -136,7 +139,7 @@ function summary(t) {
     humans: t.players.filter(p => !p.bot && !p.away).length, host: t.players[0] ? t.players[0].nm : '',
     playing: !!t.g, watchers: t.watch.size };
 }
-const listTables = () => [...tables.values()].filter(t => !t.priv).map(summary).filter(t => t.humans > 0);
+const listTables = () => [...tables.values()].filter(t => !t.priv && !t.hidden).map(summary).filter(t => t.humans > 0);
 function lobbyUpdate() { io.to('lobby').emit('tables', listTables()); }
 const hostIndex = t => t.players.findIndex(p => !p.bot && !p.away && p.sid);
 
@@ -150,7 +153,7 @@ function tally(t) {
     let d = (p[i] || 0) * BET;
     if (!pl.bot || pl.away) {
       const w = pl.tok && wallets.get(pl.tok);
-      if (w) { if (d < 0) d = -Math.min(-d, w.c); w.c += d; pushWallet(pl.tok); }
+      if (w) { if (d < 0) d = -Math.min(-d, w.c); w.c += d; if (w.acc) { w.games = (w.games || 0) + 1; if (d > 0) w.win = (w.win || 0) + 1; } pushWallet(pl.tok); }
     }
     return d;
   });
@@ -171,6 +174,8 @@ function applyAct(t, i, a) {
   const e = G.apply(t.g, i, a);
   if (!e && t.gid === 'tl' && t.g.cur && t.g.cur !== prev && t.g.cur.chop) {
     t.chops[i] = (t.chops[i] || 0) + 1; const f = t.g.cur.chop.from; t.chopped[f] = (t.chopped[f] || 0) + 1;
+    const w = t.players[i].tok && wallets.get(t.players[i].tok);
+    if (w && w.acc) { w.chops = (w.chops || 0) + 1; const wk = weekKey(); if (w.wk !== wk) { w.wk = wk; w.wch = 0; } w.wch++; saveWallet(w); }
   }
   return e;
 }
@@ -370,7 +375,7 @@ io.on('connection', socket => {
     if (w.c < BET) return cb('Ví dưới 1.000 xu. Điểm danh hoặc chờ vốn ngày mai nhé.');
     if (socket.data.table) leaveTable(socket);
     const seats = Math.max(Math.max(G.min, d.priv ? 1 : 2), Math.min(G.max, Number(d.seats) || G.def));
-    const t = { id: newId(), gid: d.gid, priv: !!d.priv, title: clean(d.title, 30) || (d.priv ? 'Chơi với máy' : 'Bàn của ' + socket.data.name), seats,
+    const t = { id: d.priv ? newId() : newCode(), gid: d.gid, priv: !!d.priv, hidden: !d.priv && !!d.hidden, title: clean(d.title, 30) || (d.priv ? 'Chơi với máy' : 'Bàn của ' + socket.data.name), seats,
       players: [], watch: new Set(), g: null, rnd: 0, timer: 0, clock: 0, score: [], earn: [], money: [], scored: -1, streak: [], chops: [], chopped: [] };
     tables.set(t.id, t);
     seatOrWatch(socket, t);
@@ -419,6 +424,46 @@ io.on('connection', socket => {
     try { e = applyAct(t, i, a); } catch (err) { e = 'Thao tác không hợp lệ'; }
     cb(e || null);
     if (!e) step(t);
+  });
+
+  socket.on('top', async (cb = () => {}) => {
+    if (typeof cb !== 'function') return;
+    try {
+      const wk = weekKey();
+      let list;
+      if (DB.users) list = await DB.users.find({}, { projection: { name: 1, c: 1, win: 1, games: 1, wk: 1, wch: 1 } }).sort({ c: -1 }).limit(200).toArray();
+      else list = [...memUsers.values()];
+      const live = u => { const w = wallets.get('u:' + u._id); return w ? { name: u.name, c: w.c, win: w.win || 0, games: w.games || 0, wk: w.wk, wch: w.wch || 0 } : { name: u.name, c: u.c || 0, win: u.win || 0, games: u.games || 0, wk: u.wk, wch: u.wch || 0 }; };
+      for (const w of wallets.values()) if (w.acc && !list.some(u => u._id === w.acc)) list.push({ _id: w.acc, name: w.name || w.acc });
+      const L = list.map(live);
+      cb(null, {
+        rich: [...L].sort((a, b) => b.c - a.c).slice(0, 10).map(x => ({ name: x.name, v: x.c })),
+        chop: L.filter(x => x.wk === wk && x.wch > 0).sort((a, b) => b.wch - a.wch).slice(0, 10).map(x => ({ name: x.name, v: x.wch })),
+        win: L.filter(x => x.win > 0).sort((a, b) => b.win - a.win).slice(0, 10).map(x => ({ name: x.name, v: x.win, g: x.games }))
+      });
+    } catch (e) { console.error('Bảng xếp hạng lỗi', e.message); cb('Chưa tải được bảng xếp hạng'); }
+  });
+
+  socket.on('switch', (gid, cb = () => {}) => {
+    if (typeof cb !== 'function') cb = () => {};
+    const t = tables.get(socket.data.table);
+    if (!t) return cb('Không ở bàn nào');
+    const me = t.players.findIndex(p => p.sid === socket.id);
+    if (me < 0 || me !== hostIndex(t)) return cb('Chỉ chủ bàn mới đổi game được');
+    if (t.g && !t.g.over) return cb('Chờ hết ván rồi hãy đổi game');
+    const G = GAMES[gid];
+    if (!G || !Object.hasOwn(GAMES, gid)) return cb('Không có game này');
+    clearTimeout(t.timer); clearTimeout(t.clock); clearTimeout(t.auto);
+    const keep = t.players.filter(p => !p.bot && !p.away && p.sid);
+    t.gid = gid; t.g = null; t.players = keep; t.rnd = 0; t.scored = -1; t.money = []; t.score = [];
+    t.earn = keep.map(p => 0); t.streak = []; t.chops = []; t.chopped = [];
+    t.seats = Math.max(G.min, Math.min(G.max, Math.max(keep.length, t.seats)));
+    if (keep.length > G.max) { // dư người thì cho người sau xem
+      for (const p of keep.slice(G.max)) t.watch.add(p.sid);
+      t.players = keep.slice(0, G.max); t.earn = t.players.map(() => 0);
+    }
+    cb(null);
+    if (t.priv) startRound(t); else { send(t); lobbyUpdate(); }
   });
 
   socket.on('emote', k => {
