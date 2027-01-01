@@ -487,6 +487,18 @@ io.on('connection', socket => {
     io.to('t:' + t.id).emit('emote', { i, k });
   });
 
+  socket.on('bomb', (to, cb) => {
+    if (typeof cb !== 'function') cb = () => {};
+    const t = tables.get(socket.data.table); to = Number(to);
+    if (!t) return cb('Không ở bàn nào');
+    const i = t.players.findIndex(p => p.sid === socket.id); if (i < 0) return cb('Bạn đang xem, không ném được');
+    if (!(Number.isInteger(to) && to >= 0 && to < t.players.length) || to === i || !t.players[to]) return cb('Chọn người khác để ném');
+    const now = Date.now(), w = 5000 - (now - (socket.data.bomb || 0));
+    if (w > 0) return cb('Chờ ' + Math.ceil(w / 1000) + ' giây nữa mới ném tiếp được');
+    socket.data.bomb = now; cb(null);
+    io.to('t:' + t.id).emit('bomb', { i, to });
+  });
+
   socket.on('disconnect', () => leaveTable(socket));
 });
 
