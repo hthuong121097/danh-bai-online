@@ -491,7 +491,7 @@ sndButtons();renderAcc();
 
 function showSetup(id){G=GAMES[id];document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',t.dataset.g===id));const p=$('#setup');p.hidden=false;
  const ns=[];for(let n=Math.max(G.min,1);n<=G.max;n++)ns.push(n);const no=[];for(let n=Math.max(G.min,2);n<=G.max;n++)no.push(`<option ${n===G.def?'selected':''}>${n}</option>`);
- p.innerHTML=`<div><h3>${G.name}: chơi với máy</h3><div class="nums">${ns.map(n=>`<button class="btn ${n===G.def?'':'alt'}" data-m="solo" data-n="${n}">${n} người</button>`).join('')}</div></div>
+ p.innerHTML=`<div><h3>${G.name}: chơi với máy</h3><div class="nums">${ns.map(n=>`<button class="btn ${n===G.def?'':'alt'}" data-m="solo" data-n="${n}">${n} người</button>`).join('')}</div>${id==='xd'?'<label class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="xdcai"> Tôi làm cái (đổi lại được giữa các ván)</label>':''}</div>
  <div><h3>Mở bàn online</h3><div class="field"><input id="ttl" maxlength="30" placeholder="Tên bàn (không bắt buộc)"><label>Số chỗ <select id="sn">${no.join('')}</select></label><button class="btn" data-m="create">Mở bàn</button></div><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="hid"> Phòng riêng: không hiện ở sảnh, bạn bè nhập mã 4 số để vào</label></div>`;
  p.scrollIntoView({behavior:'smooth',block:'nearest'})}
 
@@ -541,7 +541,7 @@ let dealPending=false;
 sock.on('state',s=>{if(!s||!GAMES[s.gid])return;const prev=S;S=s;me=s.me;G=GAMES[s.gid];endAt=s.left?Date.now()+s.left:0;sounds(prev,s);if(screen!=='table')enterTable();else render();if(dealPending){dealPending=false;dealAnim();render()}});
 
 function needName(){if(myName())return false;toast('Nhập tên của bạn trước đã');$('#nm').focus();scrollTo({top:0,behavior:'smooth'});return true}
-function createTable(priv,n){if(!priv&&needName())return;ls.set('bai-nm',myName());hello();sock.emit('create',{gid:G.id,seats:priv?n:+$('#sn').value,title:priv?'':$('#ttl').value,priv,hidden:!priv&&!!($('#hid')&&$('#hid').checked)},(e,id)=>{if(e)return toast(e);if(!priv)history.replaceState(null,'','?ban='+id)})}
+function createTable(priv,n){if(!priv&&needName())return;ls.set('bai-nm',myName());hello();sock.emit('create',{gid:G.id,seats:priv?n:+$('#sn').value,title:priv?'':$('#ttl').value,priv,hidden:!priv&&!!($('#hid')&&$('#hid').checked),cai:priv&&$('#xdcai')&&$('#xdcai').checked?0:-1},(e,id)=>{if(e)return toast(e);if(!priv)history.replaceState(null,'','?ban='+id)})}
 function joinTable(id){if(needName()){pendingJoin=id;return}ls.set('bai-nm',myName());hello();sock.emit('join',{id},(e,tid)=>{if(e){toast(e);history.replaceState(null,'',location.pathname);return}history.replaceState(null,'','?ban='+tid)})}
 
 /* ================= ÂM THANH THEO DIỄN BIẾN ================= */
@@ -627,7 +627,7 @@ function render(){if(screen!=='table'||!S)return;
  for(let k=1;k<n;k++){const i=(base+k)%n;$('#s-'+pos[k-1]).innerHTML=opPanel(i,v,N)}
  const E=S.earn||[];$('#scores').innerHTML=E.some(x=>x)?'Thắng thua ở bàn này: '+S.players.map((p,i)=>`<span>${esc(p.nm)} <b class="${E[i]>0?'up':E[i]<0?'dn':''}">${xs(E[i]||0)}</b></span>`).join(''):'';
  let c=v.center||'';
- if(S.g.over&&!v.hideResult){c+=(S.host?'<button class="btn big" data-a="again">Chia ván mới</button>'+chgHtml():'<p class="mut">Chờ chủ bàn chia ván mới…</p>')}
+ if(S.g.over&&!v.hideResult){c+=(S.host?'<button class="btn big" data-a="again">Chia ván mới</button>'+caiHtml()+chgHtml():'<p class="mut">Chờ chủ bàn chia ván mới…</p>'+caiHtml())}
  $('#felt').innerHTML=c||'<div class="mut">…</div>';
  if(PLAY&&S.gid==='tl'&&S.g.cur&&S.g.cur.c.join()===PLAY.k){const el=$('#felt .row'),dt=Date.now()-PLAY.t0;if(el&&dt<700){el.classList.add(PLAY.cls);el.style.animationDelay=(-dt)+'ms'}}
  let m='';if(me>=0){const t=v.seat(me),e=E[me]||0;m+=`${moneyBadge(me,v)}${LBL[me]?`<div><span class="el">${LBL[me]}</span></div>`:''}<div class="mehead">${quipHtml(me)}<b>${esc(N[me])}</b>${bdHtml(me)}${rxHtml(me)} · <span class="sc ${e>0?'up':e<0?'dn':''}">${xs(e)} xu</span> <span class="tg">${esc(v.tag||t.tag||'')}</span></div>`;
@@ -640,11 +640,14 @@ function render(){if(screen!=='table'||!S)return;
  const dd=dealDelay();if(dd!=null)document.querySelectorAll('#mine .hand .cd,#mine .bnm .cd,#mine .dmh .dmt,#board .op .cs .cd').forEach((c,x)=>{c.classList.add('din');c.style.animationDelay=(300+x*55-dd)+'ms'});
  tickTimers()}
 
+function caiHtml(){if(S.gid!=='xd'||me<0)return'';const P=S.players,n=Math.max(P.length,S.seats||0),c=S.cai??-1;
+ const o=[`<option value="-1" ${c<0?'selected':''}>Máy làm cái</option>`];for(let i=0;i<n;i++){const nm=P[i]?P[i].nm+(i===me?' (bạn)':''):'Máy ở chỗ '+(i+1);o.push(`<option value="${i}" ${c===i?'selected':''}>${esc(nm)}</option>`)}
+ return`<div class="chg"><span>🏦 Nhà cái</span><select id="cai">${o.join('')}</select>${c!==me?'<button class="btn alt" data-a="caime">Tôi làm cái</button>':''}</div>`}
 function chgHtml(){return`<div class="chg"><span>Cùng nhóm này, đổi sang</span><select id="chgs">${Object.values(GAMES).filter(g=>g.id!==S.gid).map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select><button class="btn alt" data-a="switch">Đổi game</button></div>`}
 function renderWait(){$('#mine').innerHTML='';const P=S.players,mn=Math.max(G.min,P.length,2);const o=[];for(let n=mn;n<=G.max;n++)o.push(`<option ${n===S.seats?'selected':''}>${n}</option>`);
  $('#felt').innerHTML=`<div class="lob"><div class="lbl">Bàn ${esc(G.name)}: chờ bắt đầu</div><p class="mut" style="margin:0">Gửi link mời (nút “Sao chép link mời”) hoặc mã <b class="code">${esc(S.id)}</b> cho bạn bè. Bàn cũng hiện ở sảnh.</p>
  <ul>${P.map((p,i)=>`<li>${esc(p.nm)}${i===0?' (chủ bàn)':''}${i===me?' · bạn':''}</li>`).join('')}${Array.from({length:Math.max(0,S.seats-P.length)},()=>'<li class="mut">Chỗ trống</li>').join('')}</ul>
- ${S.host?`<label>Số chỗ ngồi: <select id="ln">${o.join('')}</select></label><p class="small" style="margin:0">Chỗ trống sẽ do máy chơi. Cược 1.000 xu mỗi điểm.</p><button class="btn" data-a="start">Bắt đầu</button>${chgHtml()}`:me<0?'<p class="mut">Bàn đã đủ người, bạn đang xem.</p>':'<p class="mut">Chờ chủ bàn bắt đầu…</p>'}</div>`}
+ ${S.host?`<label>Số chỗ ngồi: <select id="ln">${o.join('')}</select></label><p class="small" style="margin:0">Chỗ trống sẽ do máy chơi. Cược 1.000 xu mỗi điểm.</p><button class="btn" data-a="start">Bắt đầu</button>${caiHtml()}${chgHtml()}`:me<0?'<p class="mut">Bàn đã đủ người, bạn đang xem.</p>':'<p class="mut">Chờ chủ bàn bắt đầu…</p>'+caiHtml()}</div>`}
 
 let lastSec=-1;
 function tickTimers(){const now=Date.now();document.querySelectorAll('.tm i[data-end]').forEach(el=>{const left=Math.max(0,+el.dataset.end-now);el.style.width=(100*left/(+el.dataset.ms||1)).toFixed(1)+'%';el.classList.toggle('low',left<5000)});
@@ -694,13 +697,14 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-c],[data-
  if(m==='solo')return createTable(true,+el.dataset.n);if(m==='create')return createTable(false);
  if(el.dataset.c!=null){if(!el.closest('.pick'))return;const c=+el.dataset.c;if(G.onCard)G.onCard(c);else{if(lastV?.max===1)sel=sel.has(c)?new Set():new Set([c]);else sel.has(c)?sel.delete(c):sel.add(c);fx('click')}render();return}
  const a=el.dataset.a;if(!a)return;
+ if(a==='caime'){sock.emit('cai',me,e=>e?toast(e):toast('Bạn làm cái từ ván tới'));return}
  if(a==='switch'){const g=$('#chgs')&&$('#chgs').value;if(g)sock.emit('switch',g,e=>{if(e)toast(e);else toast('Đã đổi sang '+GAMES[g].name)});return}
  if(a==='bnfast'){RV.t0=Date.now()-1300-3*3400-10;revealTick();return}
  if(a==='start'||a==='again'){sock.emit('start',err=>err&&toast(err));return}
  if(a==='clear'){sel.clear();render();return}
  if(a==='hint'){const b=G.bot(S.g,me);if(b.t==='pass')toast('Không có bài chặn được, bỏ lượt nhé');else{sel=new Set(b.c);render()}return}
  let act=G.ctrl?G.ctrl(a):null;if(act===true)return;if(!act)act={t:a,c:[...sel]};doAct(act)});
-document.addEventListener('change',e=>{if(e.target.id==='ln')sock.emit('seats',+e.target.value)});
+document.addEventListener('change',e=>{if(e.target.id==='ln')sock.emit('seats',+e.target.value);if(e.target.id==='cai')sock.emit('cai',+e.target.value,er=>er&&toast(er))});
 $('#rld').addEventListener('toggle',()=>{render()});
 }
 </script>
