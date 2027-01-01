@@ -40,10 +40,10 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 <section id="home">
 
 <style>
-.hero{max-width:1180px;margin:0 auto;padding:28px 18px 10px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero{max-width:1180px;margin:0 auto;padding:16px 18px 4px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center}
 .hero h1{font-size:clamp(34px,6vw,54px);font-weight:800}
 .hero p{font-size:17px;max-width:34em;color:var(--mut)}
-.fan{position:relative;height:clamp(170px,30vw,250px);--cw:clamp(70px,12vw,104px)}
+.fan{position:relative;height:clamp(110px,18vw,160px);--cw:clamp(52px,8vw,72px)}
 .fan .cd{position:absolute;left:50%;bottom:0;transform-origin:50% 120%}
 .fan .cd:nth-child(1){transform:translateX(-50%) rotate(-28deg)}
 .fan .cd:nth-child(2){transform:translateX(-50%) rotate(-14deg)}
@@ -53,11 +53,12 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 @media(max-width:640px){.hero{grid-template-columns:1fr;text-align:center}.hero p{margin-inline:auto}}
 .wrap{max-width:1180px;margin:0 auto;padding:10px 18px 40px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.tile{text-align:left;background:#00000038;border:2px solid #ffffff22;border-radius:18px;padding:14px;color:var(--ink);cursor:pointer;display:grid;gap:8px}
+@media(max-width:640px){.tiles{grid-template-columns:1fr 1fr;gap:10px}.tile{padding:10px}.tile h3{font-size:16px}.hero h1{font-size:30px}.fan{height:96px;--cw:46px}}
+.tile{text-align:center;justify-items:center;background:#00000038;border:2px solid #ffffff22;border-radius:18px;padding:14px;color:var(--ink);cursor:pointer;display:grid;gap:8px}
 .tile:hover,.tile.on{border-color:var(--gold);background:#00000055}
 .tile h3{font-size:20px}
 .tile p{margin:0;font-size:15px;color:var(--mut)}
-.tile .row{justify-content:flex-start;gap:3px}
+.tile .row{pointer-events:none;justify-content:center;gap:3px}
 .panel{margin-top:16px;background:#0000004a;border-radius:20px;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
 .panel h3{font-size:19px;margin-bottom:8px}
 .nums{display:flex;gap:8px;flex-wrap:wrap}
@@ -83,16 +84,15 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 <div class="wbar"><span>Ví:</span><span class="coins">…</span><button class="btn" data-m="checkin" disabled>Điểm danh +50.000</button><button class="btn alt" data-snd="fx">Tiếng: bật</button></div>
 <div class="hero">
  <div><h1>Đánh bài cùng bạn</h1>
- <p>Tiến lên miền Nam, xì dách, bài cào, cát tê và binh. Mở bàn online rồi gửi link cho bạn bè, hoặc chơi một mình với máy. Cược 1.000 xu mỗi điểm.</p>
- <p class="small">Xu chỉ là tiền ảo để chơi cho vui, không mua bán hay đổi ra tiền thật. Người mới được 50.000 xu, mỗi ngày được bù vốn lên 50.000 và điểm danh nhận thêm 50.000.</p></div>
+</div>
  <div class="fan" id="fan"></div>
 </div>
 <div class="wrap">
  <div class="who"><label for="nm">Tên của bạn</label><input id="nm" maxlength="16" placeholder="Ví dụ: Hùng" autocomplete="nickname"><span class="net" id="net">Đang kết nối máy chủ…</span></div>
  <div class="lobby">
-  <h2>Sảnh: các bàn đang mở</h2>
+  <h2>Bàn đang mở</h2>
   <ul class="tb" id="tbl"></ul>
-  <p class="empty" id="tbe">Chưa có bàn nào. Chọn một game bên dưới để mở bàn mới.</p>
+  <p class="empty" id="tbe">Chưa có bàn nào.</p>
  </div>
  <h2 style="font-size:24px;margin:24px 0 10px">Chọn game</h2>
  <div class="tiles" id="tiles"></div>
@@ -280,18 +280,21 @@ function nz(w,d,v,type,f1,f2,q=1,shape=2,att=40){const c=SND.ctx;if(!c)return;co
  const g=c.createGain();g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(SND.fg);s.start(t)}
 let viVoice=null;function pickVoice(){try{viVoice=speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang))||null}catch{}}
 try{speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}catch{}
-function say(txt,o={}){if(!SND.fx||!('speechSynthesis' in window))return;if(!viVoice)pickVoice();try{const u=new SpeechSynthesisUtterance(txt);if(viVoice)u.voice=viVoice;u.lang=viVoice?viVoice.lang:'vi-VN';u.rate=o.rate||1.1;u.pitch=o.pitch||1;u.volume=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}}
+const TTSB={};function ttsGet(q){if(!TTSB[q])TTSB[q]=fetch('/tts?q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>SND.ctx.decodeAudioData(a,ok,no))).catch(e=>{delete TTSB[q];throw e});return TTSB[q]}
+let ttsSrc=null;function sayWeb(txt,o={}){if(!('speechSynthesis' in window))return;if(!viVoice)pickVoice();try{const u=new SpeechSynthesisUtterance(txt);if(viVoice)u.voice=viVoice;u.lang=viVoice?viVoice.lang:'vi-VN';u.rate=o.rate||1.1;u.pitch=o.pitch||1;u.volume=.9;speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),30)}catch{}}
+function say(txt,o={}){if(!SND.fx)return;const c=actx();if(!c){sayWeb(txt,o);return}const t0=Date.now();ttsGet(txt).then(b=>{if(Date.now()-t0>2500)return;try{if(ttsSrc)ttsSrc.stop()}catch{}const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=Math.min(1.35,(o.rate||1.1)*(o.pitch||1)*.95);g.gain.value=1.8;s.connect(g);g.connect(c.destination);s.start();ttsSrc=s}).catch(()=>sayWeb(txt,o))}
+function ttsWarm(){try{Object.values(QUIP).flat().forEach(t=>ttsGet(SPOKEN(t)).catch(()=>{}))}catch{}}
 const FX={
- card(){noise(.07,.5,2600);tone(140,.06,'sine',.25)},
+ card(){nz(0,.045,.75,'bandpass',2600,1400,.7,5,400);nz(0,.02,.5,'highpass',4500,0,.7,6,600);tone(120,.07,'sine',.32,0,70)},
  shuffle(){for(let i=0;i<46;i++){const w=i*.019+Math.random()*.006;nz(w,.018,.26+.22*Math.sin(i/46*Math.PI),'bandpass',2800+Math.random()*1800,0,1.5,3)}nz(.9,.03,.12,'bandpass',1600,0,.8,3,20)},
  dealOne(w=0,k=1){const r=.93+Math.random()*.14;nz(w,.06,.12*k,'bandpass',3200*r,2300*r,.5,1.8,6);nz(w+.055,.012,.035*k,'highpass',6000,0,.7,4,60)},
  pick(){FX.dealOne(0,.35)},
  swap(){FX.dealOne(0,.55);FX.dealOne(.07,.45)},
  deal(){FX.shuffle();for(let i=0;i<16;i++)FX.dealOne(1.0+i*.085,Math.pow(1-i/16,1.6)*.95+.05)},
  pass(){tone(520,.12,'triangle',.18);tone(390,.16,'triangle',.18,.1)},
- beat(){[523,659,784].forEach((f,i)=>tone(f,.14,'square',.08,i*.06));noise(.07,.5,2600)},
+ beat(){FX.card();[523,659,784].forEach((f,i)=>tone(f,.12,'square',.05,.05+i*.06))},
  chop(){noise(.6,.9,500,0,'lowpass');tone(160,.5,'sawtooth',.25,0,40);tone(880,.2,'square',.1,.05,440)},
- turn(){tone(988,.12,'sine',.22);tone(1319,.18,'sine',.2,.1)},
+ turn(){tone(988,.1,'sine',.07);tone(1319,.14,'sine',.06,.09)},
  win(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.22,i*.11));FX.coin(.5)},
  lose(){[392,349,311,262].forEach((f,i)=>tone(f,.28,'triangle',.18,i*.13))},
  coin(w=0){tone(1568,.09,'square',.08,w);tone(2093,.16,'square',.08,w+.08)},
@@ -311,7 +314,7 @@ function sndButtons(){document.querySelectorAll('[data-snd=fx]').forEach(b=>b.te
 // Mở khóa âm thanh trên điện thoại: iPhone/Android chỉ cho phát tiếng sau khi người dùng chạm,
 // và iPhone để chế độ im lặng sẽ tắt tiếng Web Audio nếu không khai báo phiên phát nhạc.
 const SILENT='data:audio/wav;base64,UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';let silentEl=null;
-function unlockAudio(){const c=actx();if(!c)return;
+let ttsW=0;function unlockAudio(){const c=actx();if(!c)return;if(!ttsW){ttsW=1;setTimeout(ttsWarm,300)}
  if(c.state!=='running'){try{c.resume()}catch{}}
  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
  if(!SND.unlocked){SND.unlocked=true;
@@ -357,15 +360,15 @@ BN.ctrl=function(a){if(a==='sugg'){if(!SG)SG=bnSuggest(S.g.hands[me],4);sgI=(sgI
 
 /* ================= TRANG CHÍNH ================= */
 $('#fan').innerHTML=[31,33,38,43,44].map(c=>card(c)).join('');
-$('#tiles').innerHTML=Object.values(GAMES).map(g=>`<button class="tile" data-g="${g.id}"><div class="row">${cards(g.art)}</div><h3>${g.name}</h3><p>${g.blurb}</p></button>`).join('');
+$('#tiles').innerHTML=Object.values(GAMES).map(g=>`<button class="tile" data-g="${g.id}"><div class="row">${cards(g.art)}</div><h3>${g.name}</h3></button>`).join('');
 $('#nm').value=ls.get('bai-nm');
 $('#nm').addEventListener('change',()=>{ls.set('bai-nm',myName());hello()});
 sndButtons();
 
 function showSetup(id){G=GAMES[id];document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',t.dataset.g===id));const p=$('#setup');p.hidden=false;
  const ns=[];for(let n=Math.max(G.min,1);n<=G.max;n++)ns.push(n);const no=[];for(let n=Math.max(G.min,2);n<=G.max;n++)no.push(`<option ${n===G.def?'selected':''}>${n}</option>`);
- p.innerHTML=`<div><h3>${G.name}: chơi với máy</h3><p class="small">Chọn số người ở bàn, tính cả bạn${G.id==='xd'?' (nhà cái là máy)':''}. Cược 1.000 xu mỗi điểm.</p><div class="nums">${ns.map(n=>`<button class="btn ${n===G.def?'':'alt'}" data-m="solo" data-n="${n}">${n} người</button>`).join('')}</div></div>
- <div><h3>Mở bàn online</h3><div class="field"><input id="ttl" maxlength="30" placeholder="Tên bàn (không bắt buộc)"><label>Số chỗ <select id="sn">${no.join('')}</select></label><button class="btn" data-m="create">Mở bàn</button></div><p class="small">Chỗ không có người vào thì máy chơi thay.</p></div>`;
+ p.innerHTML=`<div><h3>${G.name}: chơi với máy</h3><div class="nums">${ns.map(n=>`<button class="btn ${n===G.def?'':'alt'}" data-m="solo" data-n="${n}">${n} người</button>`).join('')}</div></div>
+ <div><h3>Mở bàn online</h3><div class="field"><input id="ttl" maxlength="30" placeholder="Tên bàn (không bắt buộc)"><label>Số chỗ <select id="sn">${no.join('')}</select></label><button class="btn" data-m="create">Mở bàn</button></div></div>`;
  p.scrollIntoView({behavior:'smooth',block:'nearest'})}
 
 function renderTables(){const L=tablesList;$('#tbe').hidden=L.length>0;
