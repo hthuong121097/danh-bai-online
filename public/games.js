@@ -153,26 +153,35 @@ function xdCmp(p,d){const a=xdKind(p),b=xdKind(d);if(!a&&!b)return 0;if(a!==b)re
 const xdName=cs=>{const k=xdKind(cs);return k===5?'Xì bàn':k===4?'Xì dách':k===3?'Ngũ linh':k===0?'Quắc':xdPts(cs)+' điểm'};
 const xdMul=cs=>({5:3,4:2,3:2})[xdKind(cs)]||1;
 const xdScore=(p,d)=>{const r=xdCmp(p,d);return r>0?xdMul(p):r<0?-xdMul(d):0};
-function xdNext(st){for(let i=st.turn+1;i<st.hands.length;i++)if(!st.stood[i]){st.turn=i;return}st.turn=-1;while(xdPts(st.dl)<16&&st.dl.length<5)st.dl.push(st.d.pop());st.over=true}
+const xdD=st=>st.cai>=0?st.hands[st.cai]:st.dl;
+function xdNext(st){for(let i=st.turn+1;i<st.hands.length;i++)if(!st.stood[i]&&i!==st.cai){st.turn=i;return}
+ if(st.cai>=0){const d=xdD(st);if(!st.dt&&xdPts(d)<=21&&d.length<5){st.dt=true;st.turn=st.cai;return}st.turn=-1;st.over=true;return}
+ st.turn=-1;while(xdPts(st.dl)<16&&st.dl.length<5)st.dl.push(st.d.pop());st.over=true}
+function xdPoints(st){const D=xdD(st),p=st.hands.map((h,i)=>i===st.cai?0:xdScore(h,D));if(st.cai>=0)p[st.cai]=-p.reduce((t,x)=>t+x,0);return p}
 const XD={id:'xd',name:'Xì dách',min:1,max:6,def:4,blurb:'Rút bài cho gần 21 nhất, so với nhà cái. Xì bàn, xì dách, ngũ linh ăn đậm.',art:[44,43],
- rules:'<p>Mỗi người 2 lá, so với nhà cái (máy làm cái). 10, J, Q, K tính 10. A tính 1, 10 hoặc 11; khi đã có từ 3 lá thì A chỉ tính 1 hoặc 10.</p><p>Xì bàn (2 lá A) &gt; Xì dách (A với 10, J, Q hoặc K) &gt; Ngũ linh (5 lá không quá 21) &gt; điểm cao hơn. Quá 21 là quắc. Hai ngũ linh thì ai ít điểm hơn thắng.</p><p>Dưới 16 điểm (non) không được dằn, phải rút thêm, tối đa 5 lá. Nhà cái rút tới khi đủ 16. Nhà cái có xì bàn hoặc xì dách thì lật ngay. Cùng quắc thì hòa.</p><p><b>Điểm:</b> thắng thường +1, thua −1. Thắng hoặc thua bằng xì dách, ngũ linh tính 2; bằng xì bàn tính 3.</p>',
- init(n){const d=deck(),h=[];for(let i=0;i<n;i++)h.push([d.pop(),d.pop()]);const st={hands:h,dl:[d.pop(),d.pop()],d,stood:Array(n).fill(false),turn:-1,over:false};
-  if(xdKind(st.dl)>=4){st.stood.fill(true);st.over=true;return st}
-  h.forEach((x,i)=>{if(xdKind(x)>=4)st.stood[i]=true});xdNext(st);return st},
+ rules:'<p>Mỗi người 2 lá, so với nhà cái. Nhà cái có thể là máy hoặc một người trong bàn: giữa các ván, ai cũng chọn được người làm cái ở ô “Nhà cái”. Người làm cái ăn hoặc chung cho từng người chơi.</p><p>10, J, Q, K tính 10. A tính 1, 10 hoặc 11; khi đã có từ 3 lá thì A chỉ tính 1 hoặc 10.</p><p>Xì bàn (2 lá A) &gt; Xì dách (A với 10, J, Q hoặc K) &gt; Ngũ linh (5 lá không quá 21) &gt; điểm cao hơn. Quá 21 là quắc. Hai ngũ linh thì ai ít điểm hơn thắng.</p><p>Dưới 16 điểm (non) không được dằn, phải rút thêm, tối đa 5 lá. Nhà cái rút sau cùng và cũng phải đủ 16 mới được dằn. Nhà cái có xì bàn hoặc xì dách thì lật ngay. Cùng quắc thì hòa.</p><p><b>Điểm:</b> thắng thường +1, thua −1. Thắng hoặc thua bằng xì dách, ngũ linh tính 2; bằng xì bàn tính 3.</p>',
+ init(n,prev,o){const d=deck(),h=[];for(let i=0;i<n;i++)h.push([d.pop(),d.pop()]);const cai=o&&Number.isInteger(o.cai)&&o.cai>=0&&o.cai<n?o.cai:-1;
+  const st={hands:h,dl:cai>=0?[]:[d.pop(),d.pop()],d,cai,dt:false,stood:Array(n).fill(false),turn:-1,over:false};
+  if(cai>=0&&n<2){st.cai=-1;st.dl=[d.pop(),d.pop()]}
+  if(xdKind(xdD(st))>=4){st.stood.fill(true);st.over=true;return st}
+  h.forEach((x,i)=>{if(i!==st.cai&&xdKind(x)>=4)st.stood[i]=true});xdNext(st);return st},
  wait:st=>st.over?[]:[st.turn],
- points:st=>st.hands.map(h=>xdScore(h,st.dl)),
- apply(st,p,a){if(st.over)return'Ván đã xong';if(p!==st.turn)return'Chưa tới lượt bạn';const h=st.hands[p];
-  if(a.t==='hit'){if(h.length>=5)return'Đã đủ 5 lá';h.push(st.d.pop());if(xdPts(h)>21||h.length===5){st.stood[p]=true;xdNext(st)}return null}
-  if(a.t==='stand'){if(xdPts(h)<16)return'Chưa đủ 16 điểm (non), phải rút thêm';st.stood[p]=true;xdNext(st);return null}
+ points:xdPoints,
+ apply(st,p,a){if(st.over)return'Ván đã xong';if(p!==st.turn)return'Chưa tới lượt bạn';const h=st.hands[p],dealer=p===st.cai;
+  if(a.t==='hit'){if(h.length>=5)return'Đã đủ 5 lá';h.push(st.d.pop());if(xdPts(h)>21||h.length===5){if(dealer){st.turn=-1;st.over=true}else{st.stood[p]=true;xdNext(st)}}return null}
+  if(a.t==='stand'){if(xdPts(h)<16)return'Chưa đủ 16 điểm (non), phải rút thêm';if(dealer){st.turn=-1;st.over=true}else{st.stood[p]=true;xdNext(st)}return null}
   return'Thao tác không hợp lệ'},
  bot(st,p){const h=st.hands[p],v=xdPts(h);return{t:v<17&&h.length<5?'hit':'stand'}},
- view(st,me,N){const res=i=>['Thua','Hòa','Thắng'][xdCmp(st.hands[i],st.dl)+1];
-  return{seat:i=>({on:st.turn===i,tag:st.over?res(i)+' · '+xdName(st.hands[i]):st.stood[i]?'Đã dằn':st.turn===i?'Đang rút':'',cs:st.over?cards(st.hands[i]):backs(st.hands[i].length)}),
-   center:`<div class="lbl">Nhà cái${st.over?': '+xdName(st.dl):''}</div><div class="row">${st.over?st.dl.map(c=>card(c,'')).join(''):st.dl.map(()=>back()).join('')}</div>`,
-   hand:me>=0?st.hands[me]:null,tag:me>=0?xdName(st.hands[me])+(st.over?' · '+res(me):''):'',
-   ctrls:me>=0&&!st.over&&st.turn===me?[['hit','Rút bài',1],['stand','Dằn']]:[],
-   status:st.over?'':st.turn===me?'Tới lượt bạn (từ 16 điểm mới được dằn)':`Chờ ${N[st.turn]}…`}},
- result(st,N){return`<p>Nhà cái: <b>${xdName(st.dl)}</b></p><table class="rt"><tr><th>Người chơi</th><th>Bài</th><th>Kết quả</th><th>Điểm</th></tr>`+st.hands.map((h,i)=>{const r=xdCmp(h,st.dl),v=xdScore(h,st.dl);return`<tr><td>${esc(N[i])}</td><td>${xdName(h)}</td><td class="${r>0?'w':''}">${['Thua','Hòa','Thắng'][r+1]}</td><td>${sg(v)}</td></tr>`}).join('')+'</table>'}};
+ view(st,me,N){const D=xdD(st),P=st.over?xdPoints(st):null,cai=st.cai;
+  const res=i=>i===cai?(P[i]>0?'Cái ăn '+sg(P[i]):P[i]<0?'Cái chung '+sg(P[i]):'Cái hòa'):['Thua','Hòa','Thắng'][xdCmp(st.hands[i],D)+1];
+  const iDeal=me>=0&&me===cai;
+  let status='';if(!st.over){if(st.turn===me)status=iDeal?'Tới lượt bạn (nhà cái): từ 16 điểm mới được dằn':'Tới lượt bạn (từ 16 điểm mới được dằn)';else status=(iDeal?'Bạn làm cái · ':'')+`Chờ ${N[st.turn]}…`}
+  const who=cai>=0?`Nhà cái: ${esc(N[cai])}`:'Nhà cái (máy)';
+  return{seat:i=>({on:st.turn===i,tag:(i===cai?'🏦 Cái · ':'')+(st.over?res(i)+' · '+xdName(st.hands[i]):i===cai?(st.turn===i?'Đang rút':'Chờ rút sau cùng'):st.stood[i]?'Đã dằn':st.turn===i?'Đang rút':''),cs:st.over?cards(st.hands[i]):backs(st.hands[i].length)}),
+   center:cai>=0?`<div class="lbl">${who}${st.over?' · '+xdName(D):''}</div><p class="mut" style="margin:0">${st.over?'':'Nhà cái rút sau cùng'}</p>`:`<div class="lbl">${who}${st.over?': '+xdName(D):''}</div><div class="row">${st.over?D.map(c=>card(c,'')).join(''):D.map(()=>back()).join('')}</div>`,
+   hand:me>=0?st.hands[me]:null,tag:me>=0?(iDeal?'🏦 Cái · ':'')+xdName(st.hands[me])+(st.over?' · '+res(me):''):'',
+   ctrls:me>=0&&!st.over&&st.turn===me?[['hit','Rút bài',1],['stand','Dằn']]:[],status}},
+ result(st,N){const D=xdD(st),P=xdPoints(st),cai=st.cai;return`<p>${cai>=0?'Nhà cái '+esc(N[cai]):'Nhà cái (máy)'}: <b>${xdName(D)}</b>${cai>=0?' · '+sg(P[cai]):''}</p><table class="rt"><tr><th>Người chơi</th><th>Bài</th><th>Kết quả</th><th>Điểm</th></tr>`+st.hands.map((h,i)=>{if(i===cai)return'';const r=xdCmp(h,D),v=P[i];return`<tr><td>${esc(N[i])}</td><td>${xdName(h)}</td><td class="${r>0?'w':''}">${['Thua','Hòa','Thắng'][r+1]}</td><td>${sg(v)}</td></tr>`}).join('')+'</table>'}};
 
 /* ================= BÀI CÀO ================= */
 const bcPts=cs=>{if(rk(cs[0])===rk(cs[1])&&rk(cs[1])===rk(cs[2]))return 11;if(cs.every(c=>nat(c)>=11))return 10;return cs.reduce((s,c)=>s+Math.min(nat(c),10),0)%10};
