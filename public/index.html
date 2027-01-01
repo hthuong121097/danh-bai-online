@@ -282,6 +282,9 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 .hurry{animation:hur .5s ease-in-out infinite}
 @keyframes hur{50%{border-color:#ff4d4d;box-shadow:0 0 0 3px #ff4d4d,0 0 20px #ff4d4d99}}
 .mehead.hurry{border-radius:12px;border:2px solid transparent}
+.bnsw{display:flex;justify-content:center;margin:-2px 0}
+.bnsw button{font:inherit;font-size:13px;font-weight:700;min-height:28px;padding:2px 14px;border-radius:999px;border:2px solid #ffd23f88;background:#00000055;color:var(--gold);cursor:pointer}
+.bnsw button:active{transform:scale(.96)}
 .bnfast{min-height:32px!important;padding:2px 12px!important;font-size:14px!important;margin-left:8px;vertical-align:middle}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1d1d;color:#fff;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px #000a;max-width:90vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;font-size:16px}
 #toast.on{opacity:1}
@@ -416,7 +419,7 @@ BN.view=function(st,me,N){
  let mine=null,ctrls=[],status='',tag='';
  if(me>=0){const done=Array.isArray(st.arr[me])?st.arr[me]:null,A=done||D;
   if(st.over)mine='<div class="bnm">'+bnRows(A,me,st,R,C,step,true)+'</div>';
-  else mine='<div class="bnm">'+[2,1,0].map(k=>{const e=bnEval(A[k]);return`<div class="bnr"><span class="bl">Chi ${k+1}<br><small>${BNN[e[0]]}</small></span><div class="row ${done?'':'pick'}">${A[k].map(c=>card(c,pickB===c?'sel':'')).join('')}</div></div>`}).join('')+'</div>';
+  else mine='<div class="bnm">'+[2,1,0].map(k=>{const e=bnEval(A[k]);return(k===0&&!done?'<div class="bnsw"><button data-a="bnswap" title="Đổi toàn bộ chi 1 và chi 2">⇅ Đổi chi 1 ↔ chi 2</button></div>':'')+`<div class="bnr"><span class="bl">Chi ${k+1}<br><small>${BNN[e[0]]}</small></span><div class="row ${done?'':'pick'}">${A[k].map(c=>card(c,pickB===c?'sel':'')).join('')}</div></div>`}).join('')+'</div>';
   const sp=bnSpecial(st.hands[me]);if(sp&&!st.over)mine+=`<p class="tg">Bạn có mậu binh: ${sp[1]} (thắng trắng ${sp[0]} chi)</p>`;
   if(!st.over&&bnLung(A))mine+='<p class="warn">Binh lủng! Chi dưới phải mạnh hơn chi trên.</p>';
   if(!done){ctrls=[['done','Xếp xong',1],['sugg',SG&&sgI>=0?`Gợi ý xếp (${sgI+1}/${SG.length})`:'Gợi ý xếp']];status='Chạm 2 lá để đổi chỗ. Cần máy xếp giúp thì bấm Gợi ý xếp'}else if(!st.over)status='Đã xếp, chờ mọi người…';
@@ -424,7 +427,7 @@ BN.view=function(st,me,N){
  return{seat:i=>({on:!st.over&&!st.arr[i],tag:R?bnTag(i,R,step):st.arr[i]?'Đã xếp':'Đang xếp',cs:R?bnRows(st.arr[i],i,st,R,C,step,false):backs(13)}),
   center:st.over?bnCenter(st,R,C,step,N):'<div class="lbl">Xếp 13 lá thành 3 chi: chi 1 ≥ chi 2 ≥ chi 3</div>',mine,ctrls,status,tag,hideResult:st.over&&step<4}};
 BN.onCard=function(c){if(!S||me<0||Array.isArray(S.g.arr[me]))return;if(pickB==null){pickB=c;fx('pick')}else if(pickB===c)pickB=null;else{const pos=x=>{for(let r=0;r<3;r++){const i=D[r].indexOf(x);if(i>=0)return[r,i]}};const a=pos(pickB),b=pos(c);if(a&&b){D[a[0]][a[1]]=c;D[b[0]][b[1]]=pickB;fx('swap')}pickB=null}};
-BN.ctrl=function(a){if(a==='sugg'){if(!SG)SG=bnSuggest(S.g.hands[me],4);sgI=(sgI+1)%SG.length;D=SG[sgI].map(r=>r.slice());pickB=null;fx('swap');const e=D.map(bnEval);toast(`Gợi ý ${sgI+1}: chi 1 ${BNN[e[0][0]]} · chi 2 ${BNN[e[1][0]]} · chi 3 ${BNN[e[2][0]]}`);render();return true}if(a==='done')return{t:'done',arr:D.map(x=>x.slice())};return null};
+BN.ctrl=function(a){if(a==='bnswap'){if(!D||Array.isArray(S.g.arr[me]))return true;[D[0],D[1]]=[D[1],D[0]];pickB=null;fx('swap');render();return true}if(a==='sugg'){if(!SG)SG=bnSuggest(S.g.hands[me],4);sgI=(sgI+1)%SG.length;D=SG[sgI].map(r=>r.slice());pickB=null;fx('swap');const e=D.map(bnEval);toast(`Gợi ý ${sgI+1}: chi 1 ${BNN[e[0][0]]} · chi 2 ${BNN[e[1][0]]} · chi 3 ${BNN[e[2][0]]}`);render();return true}if(a==='done')return{t:'done',arr:D.map(x=>x.slice())};return null};
 
 /* ================= TRANG CHÍNH ================= */
 $('#fan').innerHTML=[31,33,38,43,44].map(c=>card(c)).join('');
