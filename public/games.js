@@ -236,6 +236,14 @@ function bnBest(h){C13=C13||combs(seats(13),5);C8=C8||combs(seats(8),5);const ca
   for(const bi of C8){const b=bi.map(i=>rest[i]),eb=ev(b);if(cmpv(ea,eb)<0)continue;const c=rest.filter(i=>!b.includes(i)),ec=eval3(c.map(i=>h[i]));if(cmpv(eb,ec)<0)continue;
    const s=sc(ea,0)+sc(eb,1)*1.2+sc(ec,2)*1.5;if(s>bs){bs=s;best=[a,b,c]}}}
  return best.map(x=>x.map(i=>h[i]))}
+// Vài cách xếp hay, khác nhau, để gợi ý
+function bnSuggest(h,k){C13=C13||combs(seats(13),5);C8=C8||combs(seats(8),5);const cache=new Map(),ev=ix=>{const key=ix.join();let e=cache.get(key);if(!e){e=eval5(ix.map(i=>h[i]));cache.set(key,e)}return e};
+ const sc=(e,q)=>e[0]+(e[1]||0)/15+(e[2]||0)/225+(bnChi(q,e)-1)*.4;const best=new Map();
+ for(const a of C13){const ea=ev(a),rest=seats(13).filter(i=>!a.includes(i));
+  for(const bi of C8){const b=bi.map(i=>rest[i]),eb=ev(b);if(cmpv(ea,eb)<0)continue;const c=rest.filter(i=>!b.includes(i)),ec=eval3(c.map(i=>h[i]));if(cmpv(eb,ec)<0)continue;
+   const key=[ea[0],eb[0],ec[0]].join();const s=sc(ea,0)+sc(eb,1)*1.2+sc(ec,2)*1.5;const cur=best.get(key);if(!cur||s>cur.s)best.set(key,{s,x:[a,b,c]})}}
+ const list=[...best.values()].sort((p,q)=>q.s-p.s).slice(0,k||4);
+ return list.map(v=>v.x.map(x=>x.map(i=>h[i])))}
 const bnDesc=x=>x.sp?'Mậu binh: '+x.sp[1]:x.l?'Binh lủng':[2,1,0].map(k=>BNN[x.e[k][0]]).join(' · ');
 const BN={id:'bn',name:'Binh (xập xám)',min:2,max:4,def:4,blurb:'Xếp 13 lá thành 3 chi, so từng chi với từng người. Tính chi rõ ràng.',art:[31,35,39,43,47],
  rules:'<p>Mỗi người 13 lá, xếp 3 chi: <b>chi 1</b> (dưới, 5 lá) ≥ <b>chi 2</b> (giữa, 5 lá) ≥ <b>chi 3</b> (trên, 3 lá). Xếp sai thứ tự là <b>binh lủng</b>.</p><p>Mạnh yếu: thùng phá sảnh &gt; tứ quý &gt; cù lũ &gt; thùng &gt; sảnh &gt; sám cô &gt; thú &gt; đôi &gt; mậu thầu.</p><p><b>Tính chi:</b> mỗi người so với từng người còn lại, từng chi một. Thắng chi được 1 chi, thua mất 1. Thưởng khi thắng chi bằng: chi 1 tứ quý 4, thùng phá sảnh 5; chi 2 cù lũ 2, tứ quý 8, thùng phá sảnh 10; chi 3 sám cô 3. Thắng cả 3 chi (<b>sập</b>) thì nhân đôi.</p><p><b>Binh lủng</b> thua 6 chi với mỗi người. <b>Mậu binh</b> thắng trắng mỗi người, không cần so: sảnh rồng 24 chi; ba thùng, ba sảnh, lục phé bôn 6 chi.</p>',
@@ -260,6 +268,6 @@ const BN={id:'bn',name:'Binh (xập xám)',min:2,max:4,def:4,blurb:'Xếp 13 lá
 
 const GAMES={tl:TL,xd:XD,bc:BC,ct:CT,bn:BN};
 
-const API={GAMES,card,cards,back,backs,esc,seats,sg,bnBest,bnEval,bnLung,bnSpecial,bnRes,BNN,cmpv};
+const API={GAMES,card,cards,back,backs,esc,seats,sg,bnBest,bnSuggest,bnEval,bnLung,bnSpecial,bnRes,BNN,cmpv};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;else root.BAI=API;
 })(this);
