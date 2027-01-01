@@ -298,9 +298,19 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 .dmt.dbl .dh+.dh{border-left:0;border-top:2px solid #00000033}
 .dmt.sm{--dw:clamp(14px,min(3vw,2.6dvh),22px)}
 .dmt.bkt{background:linear-gradient(135deg,#8b1d2c,#5c0f1b);box-shadow:0 2px 0 #3d0a12,0 3px 6px #0006;--dw:22px}
-.dmc{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0;max-width:100%}
+.dmc{display:flex;flex-direction:column;gap:6px;margin:0 auto;max-width:100%}
+.dmr{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start}
+.dmr.rv{flex-direction:row-reverse}
 .dmc .dmt{--dw:clamp(16px,min(3.4vw,3.2dvh),28px);margin:1px}
-.dmc .dmt.nw{outline:3px solid var(--gold);outline-offset:1px;animation:pv .25s ease-out both}
+.dmc .dmt.nw{box-shadow:0 0 0 3px var(--gold),0 0 14px var(--gold);animation:pv .25s ease-out both}
+.dmturn{font-style:normal;color:var(--gold);font-weight:900;font-size:16px;margin:0 3px;opacity:.8}
+.dmc .dmt.endL{outline:3px solid #4fc3f7;outline-offset:2px}
+.dmc .dmt.endR{outline:3px solid #ff9f43;outline-offset:2px}
+.dmc .dmt.endL.endR{outline-color:#fff}
+.dend{display:inline-flex;cursor:pointer}
+.lbl .hdL,.lbl .hdR{display:inline-block;padding:1px 10px;border-radius:999px;margin:0 2px;font-size:.92em}
+.lbl .hdL{background:#4fc3f733;border:2px solid #4fc3f7}
+.lbl .hdR{background:#ff9f4333;border:2px solid #ff9f43}
 .dmh{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding-top:6px}
 .dmh .dmt{--dw:clamp(26px,min(6.2vw,5.6dvh),42px)}
 .dmh.pick .dmt{cursor:pointer}
@@ -609,8 +619,9 @@ function render(){if(screen!=='table'||!S)return;
  $('#rules').innerHTML=$('#rld').open?G.rules+'<p><b>Tiền cược:</b> mỗi điểm là 1.000 xu. Thua không quá số xu đang có.</p>':'';
  clearSlots();
  if(!S.playing){$('#scores').innerHTML='';$('#board').classList.add('nolr');return renderWait()}
+ if(S.gid==='dm'){const f=$('#felt'),dw=Math.min(28,Math.max(16,Math.min(innerWidth*.034,innerHeight*.032)));GAMES.dm._u=Math.floor(((f?f.clientWidth:300)-40)/(dw+2))}
  const n=S.players.length,N=S.players.map(p=>p.nm),v=G.view(S.g,me,N);lastV=v;LBL=endLabels(v);
- if(S.gid==='tl'&&S.auto&&me>=0&&!S.g.over&&S.g.turn===me){v.status='Không có bài chặn, tự bỏ lượt…';v.ctrls=[];v.pick=false}
+  if(S.gid==='tl'&&S.auto&&me>=0&&!S.g.over&&S.g.turn===me){v.status='Không có bài chặn, tự bỏ lượt…';v.ctrls=[];v.pick=false}
  const base=me>=0?me:0,pos=POS[n-1]||[];
  $('#board').classList.toggle('nolr',!pos.includes('l'));
  for(let k=1;k<n;k++){const i=(base+k)%n;$('#s-'+pos[k-1]).innerHTML=opPanel(i,v,N)}
