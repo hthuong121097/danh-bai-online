@@ -274,12 +274,20 @@ const SND={ctx:null,music:ls.get('bai-music')!=='0',fx:ls.get('bai-fx')!=='0',mg
 function actx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;SND.ctx=new C();SND.fg=SND.ctx.createGain();SND.fg.gain.value=.5;SND.fg.connect(SND.ctx.destination);SND.mg=SND.ctx.createGain();SND.mg.gain.value=.09;SND.mg.connect(SND.ctx.destination)}if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}
 function tone(f,d,type='sine',v=.3,when=0,f2=0,out){const c=SND.ctx;if(!c)return;const t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out||SND.fg);o.start(t);o.stop(t+d+.05)}
 function noise(d,v=.3,freq=2000,when=0,type='bandpass'){const c=SND.ctx;if(!c)return;const t=c.currentTime+when,n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=freq;const g=c.createGain();g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(SND.fg);s.start(t)}
+function nz(w,d,v,type,f1,f2,q=1,shape=2,att=40){const c=SND.ctx;if(!c)return;const t=c.currentTime+w,n=Math.max(1,c.sampleRate*d|0),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);
+ for(let i=0;i<n;i++){const x=i/n;a[i]=(Math.random()*2-1)*Math.pow(1-x,shape)*Math.min(1,x*att)}
+ const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f1,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+ const g=c.createGain();g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(SND.fg);s.start(t)}
 let viVoice=null;function pickVoice(){try{viVoice=speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang))||null}catch{}}
 try{speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}catch{}
 function say(txt,o={}){if(!SND.fx||!('speechSynthesis' in window))return;if(!viVoice)pickVoice();try{const u=new SpeechSynthesisUtterance(txt);if(viVoice)u.voice=viVoice;u.lang=viVoice?viVoice.lang:'vi-VN';u.rate=o.rate||1.1;u.pitch=o.pitch||1;u.volume=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}}
 const FX={
  card(){noise(.07,.5,2600);tone(140,.06,'sine',.25)},
- deal(){for(let i=0;i<6;i++)noise(.05,.35,3000,i*.07)},
+ shuffle(){for(let i=0;i<46;i++){const w=i*.019+Math.random()*.006;nz(w,.018,.26+.22*Math.sin(i/46*Math.PI),'bandpass',2800+Math.random()*1800,0,1.5,3)}nz(.9,.03,.12,'bandpass',1600,0,.8,3,20)},
+ dealOne(w=0,k=1){const r=.93+Math.random()*.14;nz(w,.06,.12*k,'bandpass',3200*r,2300*r,.5,1.8,6);nz(w+.055,.012,.035*k,'highpass',6000,0,.7,4,60)},
+ pick(){FX.dealOne(0,.35)},
+ swap(){FX.dealOne(0,.55);FX.dealOne(.07,.45)},
+ deal(){FX.shuffle();for(let i=0;i<16;i++)FX.dealOne(1.0+i*.085,Math.pow(1-i/16,1.6)*.95+.05)},
  pass(){tone(520,.12,'triangle',.18);tone(390,.16,'triangle',.18,.1)},
  beat(){[523,659,784].forEach((f,i)=>tone(f,.14,'square',.08,i*.06));noise(.07,.5,2600)},
  chop(){noise(.6,.9,500,0,'lowpass');tone(160,.5,'sawtooth',.25,0,40);tone(880,.2,'square',.1,.05,440)},
@@ -344,8 +352,8 @@ BN.view=function(st,me,N){
   if(R)tag=bnTag(me,R,step)}
  return{seat:i=>({on:!st.over&&!st.arr[i],tag:R?bnTag(i,R,step):st.arr[i]?'Đã xếp':'Đang xếp',cs:R?bnRows(st.arr[i],i,st,R,C,step,false):backs(13)}),
   center:st.over?bnCenter(st,R,C,step,N):'<div class="lbl">Xếp 13 lá thành 3 chi: chi 1 ≥ chi 2 ≥ chi 3</div>',mine,ctrls,status,tag,hideResult:st.over&&step<4}};
-BN.onCard=function(c){if(!S||me<0||Array.isArray(S.g.arr[me]))return;if(pickB==null)pickB=c;else if(pickB===c)pickB=null;else{const pos=x=>{for(let r=0;r<3;r++){const i=D[r].indexOf(x);if(i>=0)return[r,i]}};const a=pos(pickB),b=pos(c);if(a&&b){D[a[0]][a[1]]=c;D[b[0]][b[1]]=pickB;fx('card')}pickB=null}};
-BN.ctrl=function(a){if(a==='sugg'){if(!SG)SG=bnSuggest(S.g.hands[me],4);sgI=(sgI+1)%SG.length;D=SG[sgI].map(r=>r.slice());pickB=null;fx('deal');const e=D.map(bnEval);toast(`Gợi ý ${sgI+1}: chi 1 ${BNN[e[0][0]]} · chi 2 ${BNN[e[1][0]]} · chi 3 ${BNN[e[2][0]]}`);render();return true}if(a==='done')return{t:'done',arr:D.map(x=>x.slice())};return null};
+BN.onCard=function(c){if(!S||me<0||Array.isArray(S.g.arr[me]))return;if(pickB==null){pickB=c;fx('pick')}else if(pickB===c)pickB=null;else{const pos=x=>{for(let r=0;r<3;r++){const i=D[r].indexOf(x);if(i>=0)return[r,i]}};const a=pos(pickB),b=pos(c);if(a&&b){D[a[0]][a[1]]=c;D[b[0]][b[1]]=pickB;fx('swap')}pickB=null}};
+BN.ctrl=function(a){if(a==='sugg'){if(!SG)SG=bnSuggest(S.g.hands[me],4);sgI=(sgI+1)%SG.length;D=SG[sgI].map(r=>r.slice());pickB=null;fx('swap');const e=D.map(bnEval);toast(`Gợi ý ${sgI+1}: chi 1 ${BNN[e[0][0]]} · chi 2 ${BNN[e[1][0]]} · chi 3 ${BNN[e[2][0]]}`);render();return true}if(a==='done')return{t:'done',arr:D.map(x=>x.slice())};return null};
 
 /* ================= TRANG CHÍNH ================= */
 $('#fan').innerHTML=[31,33,38,43,44].map(c=>card(c)).join('');
@@ -398,13 +406,13 @@ function quip(kind,who){const L=QUIP[kind];let t;do{t=L[Math.random()*L.length|0
 function quipHtml(i){return QV&&QV.i===i&&Date.now()<QV.until?`<div class="quip">${esc(QV.t)}</div>`:''}
 // Hiệu ứng chia bài đầu ván
 let dealT0=0;
-function dealAnim(){dealT0=Date.now();requestAnimationFrame(()=>{const felt=$('#felt');if(!felt)return;const fr=felt.getBoundingClientRect(),cx=fr.left+fr.width/2,cy=fr.top+fr.height/2;
+function dealAnim(){dealT0=Date.now()+950;setTimeout(()=>requestAnimationFrame(()=>{const felt=$('#felt');if(!felt)return;const fr=felt.getBoundingClientRect(),cx=fr.left+fr.width/2,cy=fr.top+fr.height/2;
  const tg=[...document.querySelectorAll('#board .op .cs')];const mine=document.querySelector('#mine .hand,#mine .bnm');if(mine)tg.unshift(mine);
- const per=6;let k=0;for(let r=0;r<per;r++)tg.forEach(el=>{const b=el.getBoundingClientRect();if(!b.width)return;const d=document.createElement('div');d.className='fly';d.innerHTML=back();document.body.appendChild(d);
+ const per=Math.ceil(16/Math.max(1,tg.length));let k=0;for(let r=0;r<per;r++)tg.forEach(el=>{const b=el.getBoundingClientRect();if(!b.width||k>=16)return;const d=document.createElement('div');d.className='fly';d.innerHTML=back();document.body.appendChild(d);
   const x=b.left+b.width/2-cx,y=b.top+b.height/2-cy;d.style.left=cx+'px';d.style.top=cy+'px';
-  const an=d.animate([{transform:'translate(-50%,-50%) rotate(0deg)',opacity:1},{transform:`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${(k%2?1:-1)*20}deg)`,opacity:.9}],{duration:380,delay:k*45,easing:'cubic-bezier(.3,.7,.4,1)',fill:'both'});an.onfinish=()=>d.remove();k++})})}
+  const an=d.animate([{transform:'translate(-50%,-50%) rotate(0deg)',opacity:1},{transform:`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(${(k%2?1:-1)*20}deg)`,opacity:.9}],{duration:340,delay:k*85,easing:'cubic-bezier(.3,.7,.4,1)',fill:'both'});an.onfinish=()=>d.remove();k++})}),950)}
 function dealDelay(){const e=Date.now()-dealT0;return e<2500?e:null}
-function sounds(p,s){if(!s.g)return;const isNew=!p||p.id!==s.id||!p.g||(p.g.over&&!s.g.over);if(isNew&&s.playing&&!s.g.over){fx('deal');setTimeout(()=>fx('deal'),350);setTimeout(()=>fx('deal'),700);dealPending=true;return}
+function sounds(p,s){if(!s.g)return;const isNew=!p||p.id!==s.id||!p.g||(p.g.over&&!s.g.over);if(isNew&&s.playing&&!s.g.over){fx('deal');dealPending=true;return}
  if(!p||p.id!==s.id||!p.g)return;const a=p.g,b=s.g;
  const W=GAMES[s.gid].wait;const myTurn=x=>x&&!x.over&&me>=0&&W(x).includes(me);
  if(s.gid==='tl'){
@@ -419,7 +427,7 @@ function sounds(p,s){if(!s.g)return;const isNew=!p||p.id!==s.id||!p.g||(p.g.over
  if(s.gid==='ct'){const la=a.trick.length+(a.round*10),lb=b.trick.length+(b.round*10);if(lb!==la){const t=b.trick[b.trick.length-1];if(t&&!t.u)fx('pass');else if(b.trick.length>1&&t&&t.u)fx('beat');else fx('card')}}
  if(s.gid==='bn'&&b.arr.filter(Boolean).length>a.arr.filter(Boolean).length)fx('card');
  if(myTurn(b)&&!myTurn(a))fx('turn');
- if(b.over&&!a.over&&s.gid==='bn'){lastStep=0;fx('deal')}
+ if(b.over&&!a.over&&s.gid==='bn'){lastStep=0;fx('flip')}
  if(b.over&&!a.over&&s.gid!=='bn'){const d=me>=0?(s.money[me]||0):0;setTimeout(()=>{if(d>0)fx('win');else if(d<0)fx('lose');else fx('pass')},400);
 }}
 
