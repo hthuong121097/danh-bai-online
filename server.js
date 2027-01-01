@@ -11,6 +11,23 @@ const { GAMES } = require('./public/games.js');
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (req, res) => res.send('ok'));
+const TTS = new Map();
+app.get('/tts', async (req, res) => {
+  const q = String(req.query.q || '').slice(0, 180).trim();
+  if (!q) return res.status(400).end();
+  try {
+    let buf = TTS.get(q);
+    if (!buf) {
+      const u = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=' + encodeURIComponent(q);
+      const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://translate.google.com/' } });
+      if (!r.ok) return res.status(502).end();
+      buf = Buffer.from(await r.arrayBuffer());
+      if (TTS.size > 400) TTS.delete(TTS.keys().next().value);
+      TTS.set(q, buf);
+    }
+    res.set({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=604800' }).send(buf);
+  } catch (e) { res.status(502).end(); }
+});
 const server = http.createServer(app);
 const io = new Server(server);
 
