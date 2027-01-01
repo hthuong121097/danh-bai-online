@@ -80,7 +80,7 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 .who input{min-height:44px;border-radius:12px;border:2px solid #ffffff33;background:#00000040;color:var(--ink);padding:8px 12px;flex:0 1 240px}
 .net{font-size:13px;color:var(--mut)}
 </style>
-<div class="wbar"><span>Ví:</span><span class="coins">…</span><button class="btn" data-m="checkin" disabled>Điểm danh +50.000</button><button class="btn alt" data-snd="music">Nhạc: bật</button><button class="btn alt" data-snd="fx">Tiếng: bật</button></div>
+<div class="wbar"><span>Ví:</span><span class="coins">…</span><button class="btn" data-m="checkin" disabled>Điểm danh +50.000</button><button class="btn alt" data-snd="fx">Tiếng: bật</button></div>
 <div class="hero">
  <div><h1>Đánh bài cùng bạn</h1>
  <p>Tiến lên miền Nam, xì dách, bài cào, cát tê và binh. Mở bàn online rồi gửi link cho bạn bè, hoặc chơi một mình với máy. Cược 1.000 xu mỗi điểm.</p>
@@ -176,12 +176,50 @@ select{min-height:44px;border-radius:12px;background:#00000050;color:var(--ink);
 .lob ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .lob li{background:#00000040;border-radius:999px;padding:4px 12px}
 @media(max-width:600px){.op .bnrow{position:relative}.op .cb{position:absolute;right:-4px;top:50%;transform:translateY(-50%);min-width:0;font-size:12px;margin:0;padding:1px 4px;border-radius:8px;background:#000a}.op .cb:empty{display:none}.op .bnrow .hf .cd+.cd{margin-left:-27px}#board{grid-template-columns:minmax(84px,1fr) minmax(0,2.6fr) minmax(84px,1fr);gap:6px;padding:6px}.op{padding:7px 6px}.op .nm{font-size:15px}.felt{border-width:8px;border-radius:32px;padding:10px;min-height:200px}.felt .row .cd{--cw:46px}.pair{padding:6px 8px}.rt th,.rt td{padding:4px 6px}}
+/* Bàn chơi gói gọn trong một màn hình */
+#table:not([hidden]){display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;--cw:clamp(34px,min(9vw,8.2dvh),70px)}
+#table .bar{flex:none;flex-wrap:nowrap;padding:5px 10px;gap:8px}
+#table .bar .btn{min-height:36px;padding:3px 12px;font-size:15px;white-space:nowrap}
+#table .bar b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#table .rl summary{min-height:36px;white-space:nowrap}
+#table .wbar{flex:none;padding:3px 10px;gap:6px}
+#table .wbar .btn{min-height:32px;padding:2px 12px;font-size:14px}
+#table .wbar .coins{font-size:15px;padding:2px 12px}
+#scores{display:none}
+#rules{position:fixed;left:10px;right:10px;top:54px;bottom:10px;max-width:760px;margin:0 auto;overflow:auto;background:#0a3a26f7;border:2px solid var(--gold);border-radius:16px;padding:10px 18px;z-index:8;color:var(--ink)}
+#board{flex:1 1 0;min-height:0;width:100%;grid-template-rows:auto minmax(0,1fr);padding:6px 8px;gap:6px}
+#board .slot{min-height:0;align-items:stretch}
+#board .slot.l,#board .slot.r{align-items:center}
+.op{overflow:hidden;padding:5px 8px;max-height:100%}
+.op .nm{font-size:15px;line-height:1.25}.op .sc,.op .tg{font-size:13px;line-height:1.3}
+.op .cs{margin-top:3px}
+.felt{min-height:0;overflow:auto;padding:8px 10px;border-width:9px;border-radius:40px;align-content:center}
+.felt .lbl{font-size:16px}.felt .lbl.big{font-size:20px}
+.res{font-size:14px}.rt th,.rt td{padding:2px 8px}
+#mine{flex:none;max-height:56dvh;overflow:auto;padding:0 8px 4px;width:100%}
+.mehead{font-size:15px;line-height:1.3}
+.hand{padding-top:10px}
+.ctl{margin-top:6px}.ctl .btn{min-height:40px;padding:4px 18px;font-size:16px}
+.st{margin:3px 0 0;font-size:14px;min-height:1.3em}
+.bnm{--cw:clamp(30px,min(8vw,5.7dvh),58px)}
+.bnm .bnr{margin:3px 0}.bnm .bl{width:74px;font-size:14px}.bnm .bl small{font-size:12px}
+.op .bnrow{display:table;position:relative;margin:2px auto 0;padding:0}
+#toast{bottom:auto;top:64px}
+.bnh{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:center;gap:6px;font-size:12px;line-height:1.35;color:var(--gold);font-weight:700;background:#000c;border-radius:0 0 8px 8px;padding:0 4px;white-space:nowrap;overflow:hidden}
+.bnh .cb{min-width:0;margin:0;font-size:12px}
+.op .bnrow .cd{--cw:min(34px,3.8dvh)}
+.op .bnrow .hf .cd+.cd{margin-left:calc(min(34px,3.8dvh)*-.55)}
+.op .nm small{display:inline;margin-left:4px}
+#table .wbar{flex-wrap:nowrap}
+.cmpt{font-size:15px}.cmpt td{padding:2px 10px}
+@media(max-width:600px){#table .wbar>span:first-child{display:none}#tcode{font-size:13px;padding:1px 6px}#board{padding:4px;gap:4px}.felt{border-width:6px;border-radius:26px;padding:6px}.op{padding:4px 4px}.op .nm{font-size:14px}.op .bnrow .hf .cd+.cd{margin-left:calc(min(34px,3.8dvh)*-.68)}.op .cb{position:static;transform:none;background:none;padding:0}.bnh{font-size:11px;gap:3px}.op .nm small{display:block;margin:0}#table .wbar .btn{font-size:12px;padding:2px 9px}#table .wbar .coins{font-size:13px;padding:2px 9px}#table .bar{gap:5px;padding:4px 6px}#table .bar .btn{font-size:13px;padding:2px 9px}#table .bar b{font-size:14px}#table .rl summary{font-size:14px}}
+@media(max-height:560px){#table .wbar{display:none}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1d1d;color:#fff;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px #000a;max-width:90vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;font-size:16px}
 #toast.on{opacity:1}
 </style>
 <header class="bar"><button class="btn alt" id="exit">← Rời bàn</button><b id="tname"></b><span class="code" id="tcode"></span><button class="btn alt" id="copy" hidden>Sao chép link mời</button>
 <details class="rl" id="rld"><summary>Luật chơi</summary></details></header>
-<div class="wbar"><span>Ví:</span><span class="coins">…</span><button class="btn" data-m="checkin" disabled>Điểm danh +50.000</button><button class="btn alt" data-snd="music">Nhạc: bật</button><button class="btn alt" data-snd="fx">Tiếng: bật</button></div>
+<div class="wbar"><span>Ví:</span><span class="coins">…</span><button class="btn" data-m="checkin" disabled>Điểm danh +50.000</button><button class="btn alt" data-snd="fx">Tiếng: bật</button></div>
 <div class="rlb" id="rules"></div>
 <div class="scores" id="scores"></div>
 <div id="board"><div class="slot tl" id="s-tl"></div><div class="slot t" id="s-t"></div><div class="slot tr" id="s-tr"></div><div class="slot l" id="s-l"></div><div class="felt" id="felt"></div><div class="slot r" id="s-r"></div></div>
@@ -228,54 +266,40 @@ const FX={
  tick(){tone(1800,.03,'square',.05)},
  click(){tone(700,.04,'triangle',.12)}};
 function fx(name,...a){if(!SND.fx||!actx())return;try{FX[name](...a)}catch{}}
-// Nhạc nền: lofi piano không lời, tự lặp 4 ô nhịp (Cmaj7 - Am7 - Fmaj7 - G)
-const mtof=m=>440*Math.pow(2,(m-69)/12);
-const CH=[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,65]],BS=[36,33,29,31];
-const MEL=[76,0,74,72,0,71,72,0, 72,0,69,67,0,64,67,0, 69,0,72,69,0,67,65,0, 67,0,71,74,0,72,71,0];
-const ARP=[0,2,1,3,2,1,3,2];
-function ep(m,t,d,v){tone(mtof(m),d,'sine',v,t,0,SND.mg);tone(mtof(m)*2,d*.5,'triangle',v*.18,t,0,SND.mg)}
-function musicTick(){const c=SND.ctx;if(!c||!SND.music)return;const e8=.36;
- while(SND.next<c.currentTime+.6){const i=SND.step%32,bar=Math.floor(i/8),t=SND.next-c.currentTime,ch=CH[bar];
-  if(i%8===0){ch.forEach(m=>tone(mtof(m-12),e8*7.5,'triangle',.07,t,0,SND.mg));tone(mtof(BS[bar]),e8*3.5,'sine',.5,t,0,SND.mg)}
-  if(i%8===4)tone(mtof(BS[bar]+7),e8*2.5,'sine',.32,t,0,SND.mg);
-  ep(ch[ARP[i%8]],t,e8*2.2,.16);
-  if(MEL[i])ep(MEL[i],t,e8*3,.22);
-  if(i%2===1){const n=c.sampleRate*.03|0,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let k=0;k<n;k++)a[k]=(Math.random()*2-1)*(1-k/n);const src=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();src.buffer=b;fl.type='highpass';fl.frequency.value=7000;g.gain.value=.12;src.connect(fl);fl.connect(g);g.connect(SND.mg);src.start(c.currentTime+t)}
-  if(i%4===0)tone(110,.18,'sine',.5,t,45,SND.mg);
-  SND.step++;SND.next+=e8}}
-function musicOn(){if(!SND.music||!actx())return;if(!SND.timer){SND.next=SND.ctx.currentTime+.1;SND.timer=setInterval(musicTick,200)}}
-function musicOff(){clearInterval(SND.timer);SND.timer=0}
-function sndButtons(){document.querySelectorAll('[data-snd=music]').forEach(b=>b.textContent='Nhạc: '+(SND.music?'bật':'tắt'));document.querySelectorAll('[data-snd=fx]').forEach(b=>b.textContent='Tiếng: '+(SND.fx?'bật':'tắt'))}
-document.addEventListener('pointerdown',()=>{if(SND.music)musicOn();else actx()},{once:true});
+function sndButtons(){document.querySelectorAll('[data-snd=fx]').forEach(b=>b.textContent='Tiếng: '+(SND.fx?'bật':'tắt'))}
+document.addEventListener('pointerdown',()=>actx(),{once:true});
 
 /* ================= BINH: XẾP BÀI ================= */
 let D=null,Dk='',pickB=null,SG=null,sgI=-1;
 const BN=GAMES.bn;
 // Lật bài và so lần lượt từng chi ngay tại chỗ mỗi người
 let RV={id:'',t0:0,step:0};
-function bnStep(st){if(!st.over)return 0;if(RV.id!==st.id){RV={id:st.id,t0:Date.now(),step:0}}return Math.min(4,Math.floor((Date.now()-RV.t0)/1400)+1)}
+function bnStep(st){if(!st.over)return 0;if(RV.id!==st.id){RV={id:st.id,t0:Date.now(),step:0}}const dt=Date.now()-RV.t0;return dt<1800?0:Math.min(4,Math.floor((dt-1800)/3200)+1)}
 function bnChiNet(R,n){const C=seats(n).map(()=>[0,0,0]);R.P.forEach(r=>{if(r.kind)return;r.chi.forEach((v,k)=>{C[r.i][k]+=v;C[r.j][k]-=v})});return C}
 function bnRows(A,i,st,R,C,step,big){const x=R&&R.I[i],spec=x&&(x.sp||x.l);
- return[2,1,0].map(k=>{const show=R&&step>=k+1&&!spec,v=show?C[i][k]:0,cmp=R&&step===k+1&&step<4;
-  const badge=show?`<span class="cb ${v>0?'up':v<0?'dn':''}">${sg(v)}</span>`:'<span class="cb"></span>';
-  return big?`<div class="bnr ${cmp?'cmp':''}"><span class="bl">Chi ${k+1}<br><small>${BNN[bnEval(A[k])[0]]}</small></span><div class="row">${A[k].map(c=>card(c)).join('')}</div>${badge}</div>`
-   :`<div class="bnrow ${cmp?'cmp':''}">${cards(A[k])}${badge}</div>`}).join('')}
-function bnTag(i,R,step){const x=R.I[i];if(x.sp)return'Mậu binh: '+x.sp[1]+(step>=4?' · '+sg(R.net[i])+' chi':'');if(x.l)return'Binh lủng'+(step>=4?' · '+sg(R.net[i])+' chi':'');
- if(step<4)return'So chi '+step;const sap=R.P.filter(r=>r.sap===i).length;return(sap?`Sập ${sap} người · `:'')+sg(R.net[i])+' chi'}
+ return[2,1,0].map(k=>{const shown=R&&(step>=k+1||(spec&&step>=1)),v=shown&&!spec?C[i][k]:0,cmp=R&&step===k+1&&step<4,nm=BNN[bnEval(A[k])[0]];
+  const badge=shown&&!spec?`<span class="cb ${v>0?'up':v<0?'dn':''}">${sg(v)}</span>`:'<span class="cb"></span>';
+  return big?`<div class="bnr ${cmp?'cmp':''}"><span class="bl">Chi ${k+1}<br><small>${nm}</small></span><div class="row">${A[k].map(c=>card(c)).join('')}</div>${badge}</div>`
+   :`<div class="bnrow ${cmp?'cmp':''}"><div class="bnh"><span>${shown?nm:'Chi '+(k+1)}</span>${badge}</div>${cards(A[k])}</div>`}).join('')}
+function bnTag(i,R,step){const x=R.I[i];if(step<1)return'Lật bài';if(x.sp)return'Mậu binh: '+x.sp[1]+(step>=4?' · '+sg(R.net[i])+' chi':'');if(x.l)return'Binh lủng'+(step>=4?' · '+sg(R.net[i])+' chi':'');
+ if(step<4)return'Đang so chi '+step;const sap=R.P.filter(r=>r.sap===i).length;return(sap?`Sập ${sap} người · `:'')+sg(R.net[i])+' chi'}
+function bnCenter(st,R,C,step,N){if(step<1)return'<div class="lbl big">Lật bài!</div>';if(step>=4)return'';const k=step-1;
+ const rows=seats(st.hands.length).map(i=>{const x=R.I[i];const nm=x.sp?'Mậu binh':x.l?'Binh lủng':BNN[bnEval(st.arr[i][k])[0]];const v=x.sp||x.l?null:C[i][k];return`<tr><td>${esc(N[i])}</td><td>${nm}</td><td class="${v>0?'up':v<0?'dn':''}">${v==null?'':sg(v)}</td></tr>`}).join('');
+ return`<div class="lbl big">So chi ${step}</div><table class="rt cmpt">${rows}</table>`}
 BN.view=function(st,me,N){
  const n=st.hands.length;
- if(me>=0&&Dk!==st.id+'|'+me){D=bnBest(st.hands[me]);Dk=st.id+'|'+me;pickB=null;SG=null;sgI=-1}
+ if(me>=0&&Dk!==st.id+'|'+me){const h=[...st.hands[me]].sort((a,b)=>b-a);D=[h.slice(0,5),h.slice(5,10),h.slice(10)].map(r=>r.reverse());Dk=st.id+'|'+me;pickB=null;SG=null;sgI=-1}
  const step=bnStep(st),R=st.over?bnRes(st):null,C=R?bnChiNet(R,n):null;
  let mine=null,ctrls=[],status='',tag='';
  if(me>=0){const done=Array.isArray(st.arr[me])?st.arr[me]:null,A=done||D;
-  if(st.over)mine=bnRows(A,me,st,R,C,step,true);
-  else mine=[2,1,0].map(k=>{const e=bnEval(A[k]);return`<div class="bnr"><span class="bl">Chi ${k+1}<br><small>${BNN[e[0]]}</small></span><div class="row ${done?'':'pick'}">${A[k].map(c=>card(c,pickB===c?'sel':'')).join('')}</div></div>`}).join('');
+  if(st.over)mine='<div class="bnm">'+bnRows(A,me,st,R,C,step,true)+'</div>';
+  else mine='<div class="bnm">'+[2,1,0].map(k=>{const e=bnEval(A[k]);return`<div class="bnr"><span class="bl">Chi ${k+1}<br><small>${BNN[e[0]]}</small></span><div class="row ${done?'':'pick'}">${A[k].map(c=>card(c,pickB===c?'sel':'')).join('')}</div></div>`}).join('')+'</div>';
   const sp=bnSpecial(st.hands[me]);if(sp&&!st.over)mine+=`<p class="tg">Bạn có mậu binh: ${sp[1]} (thắng trắng ${sp[0]} chi)</p>`;
   if(!st.over&&bnLung(A))mine+='<p class="warn">Binh lủng! Chi dưới phải mạnh hơn chi trên.</p>';
-  if(!done){ctrls=[['done','Xếp xong',1],['sugg',SG&&sgI>=0?`Gợi ý xếp (${sgI+1}/${SG.length})`:'Gợi ý xếp']];status='Chạm 2 lá để đổi chỗ, hoặc bấm Gợi ý xếp để xem các cách xếp hay'}else if(!st.over)status='Đã xếp, chờ mọi người…';
+  if(!done){ctrls=[['done','Xếp xong',1],['sugg',SG&&sgI>=0?`Gợi ý xếp (${sgI+1}/${SG.length})`:'Gợi ý xếp']];status='Chạm 2 lá để đổi chỗ. Cần máy xếp giúp thì bấm Gợi ý xếp'}else if(!st.over)status='Đã xếp, chờ mọi người…';
   if(R)tag=bnTag(me,R,step)}
  return{seat:i=>({on:!st.over&&!st.arr[i],tag:R?bnTag(i,R,step):st.arr[i]?'Đã xếp':'Đang xếp',cs:R?bnRows(st.arr[i],i,st,R,C,step,false):backs(13)}),
-  center:st.over?(step<4?`<div class="lbl big">So chi ${step}</div>`:''):'<div class="lbl">Xếp 13 lá thành 3 chi: chi 1 ≥ chi 2 ≥ chi 3</div>',mine,ctrls,status,tag,hideResult:st.over&&step<4}};
+  center:st.over?bnCenter(st,R,C,step,N):'<div class="lbl">Xếp 13 lá thành 3 chi: chi 1 ≥ chi 2 ≥ chi 3</div>',mine,ctrls,status,tag,hideResult:st.over&&step<4}};
 BN.onCard=function(c){if(!S||me<0||Array.isArray(S.g.arr[me]))return;if(pickB==null)pickB=c;else if(pickB===c)pickB=null;else{const pos=x=>{for(let r=0;r<3;r++){const i=D[r].indexOf(x);if(i>=0)return[r,i]}};const a=pos(pickB),b=pos(c);if(a&&b){D[a[0]][a[1]]=c;D[b[0]][b[1]]=pickB;fx('card')}pickB=null}};
 BN.ctrl=function(a){if(a==='sugg'){if(!SG)SG=bnSuggest(S.g.hands[me],4);sgI=(sgI+1)%SG.length;D=SG[sgI].map(r=>r.slice());pickB=null;fx('deal');const e=D.map(bnEval);toast(`Gợi ý ${sgI+1}: chi 1 ${BNN[e[0][0]]} · chi 2 ${BNN[e[1][0]]} · chi 3 ${BNN[e[2][0]]}`);render();return true}if(a==='done')return{t:'done',arr:D.map(x=>x.slice())};return null};
 
@@ -375,12 +399,11 @@ function tickTimers(){const now=Date.now();document.querySelectorAll('.tm i[data
  document.querySelectorAll('.tm b[data-end]').forEach(el=>{const s=Math.ceil(Math.max(0,+el.dataset.end-now)/1000);el.textContent=s+'s'});
  if(S&&S.g&&!S.g.over&&me>=0&&endAt&&G.wait(S.g).includes(me)){const s=Math.ceil((endAt-now)/1000);if(s!==lastSec&&s<=5&&s>0)fx('tick');lastSec=s}}
 let lastStep=0;
-function revealTick(){if(!S||screen!=='table'||S.gid!=='bn'||!S.g||!S.g.over)return;const st=bnStep(S.g);if(st!==lastStep){lastStep=st;render();if(st<4)fx('beat');else{const d=me>=0?(S.money[me]||0):0;if(d>0)fx('win');else if(d<0)fx('lose');else fx('pass');if(me>=0&&bnRes(S.g).P.some(r=>r.sap===me))say('Sập ba chi!')}}}
+function revealTick(){if(!S||screen!=='table'||S.gid!=='bn'||!S.g||!S.g.over)return;const st=bnStep(S.g);if(st!==lastStep){lastStep=st;render();if(st===0)return;if(st<4)fx('beat');else{const d=me>=0?(S.money[me]||0):0;if(d>0)fx('win');else if(d<0)fx('lose');else fx('pass');if(me>=0&&bnRes(S.g).P.some(r=>r.sap===me))say('Sập ba chi!')}}}
 setInterval(()=>{tickTimers();revealTick()},250);
 
 /* ================= SỰ KIỆN ================= */
 document.addEventListener('click',e=>{const el=e.target.closest('[data-c],[data-a],[data-g],[data-m],[data-j],[data-snd],#exit,#copy');if(!el)return;
- if(el.dataset.snd==='music'){SND.music=!SND.music;ls.set('bai-music',SND.music?'1':'0');SND.music?musicOn():musicOff();sndButtons();return}
  if(el.dataset.snd==='fx'){SND.fx=!SND.fx;ls.set('bai-fx',SND.fx?'1':'0');sndButtons();fx('click');return}
  if(el.id==='exit')return goHome();
  if(el.id==='copy'){const u=location.origin+'/?ban='+S.id;navigator.clipboard?.writeText(u).then(()=>toast('Đã sao chép: '+u),()=>toast('Link mời: '+u));return}
