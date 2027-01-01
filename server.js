@@ -283,9 +283,11 @@ function leaveTable(socket) {
   lobbyUpdate();
 }
 
+function chatLog(socket, t) { socket.emit('chatlog', (t.chat || []).slice(-40)); }
+
 function seatOrWatch(socket, t) {
   socket.join('t:' + t.id);
-  socket.data.table = t.id;
+  socket.data.table = t.id; chatLog(socket, t);
   const w = wallets.get(socket.data.tok);
   if (!t.g && t.players.length < t.seats && w && w.c >= BET) {
     t.players.push({ nm: socket.data.name, bot: false, sid: socket.id, tok: socket.data.tok });
@@ -321,7 +323,7 @@ io.on('connection', socket => {
         const p = t.players.find(x => x.away && x.tok === tok);
         if (p) {
           p.sid = socket.id; p.bot = false; p.away = false; p.nm = socket.data.name; clearTimeout(t.die);
-          socket.join('t:' + t.id); socket.data.table = t.id;
+          socket.join('t:' + t.id); socket.data.table = t.id; chatLog(socket, t);
           step(t); lobbyUpdate(); break;
         }
       }
@@ -485,6 +487,18 @@ io.on('connection', socket => {
     const i = t.players.findIndex(p => p.sid === socket.id); if (i < 0) return;
     const now = Date.now(); if (now - (socket.data.emo || 0) < 1200) return; socket.data.emo = now;
     io.to('t:' + t.id).emit('emote', { i, k });
+  });
+
+  socket.on('chat', (txt, cb) => {
+    if (typeof cb !== 'function') cb = () => {};
+    const t = tables.get(socket.data.table); if (!t) return cb('Không ở bàn nào');
+    txt = String(txt || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+    if (!txt) return cb('Chưa có nội dung');
+    const now = Date.now(); if (now - (socket.data.chat || 0) < 1000) return cb('Gõ chậm lại chút nha'); socket.data.chat = now;
+    const i = t.players.findIndex(p => p.sid === socket.id);
+    const m = { i, n: String(socket.data.name || 'Khách').slice(0, 24), t: txt, at: now };
+    (t.chat = t.chat || []).push(m); if (t.chat.length > 40) t.chat.splice(0, t.chat.length - 40);
+    cb(null); io.to('t:' + t.id).emit('chat', m);
   });
 
   socket.on('bomb', (to, cb) => {
