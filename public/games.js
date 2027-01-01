@@ -57,18 +57,19 @@ const TLRANK={2:[3,-3],3:[3,0,-3],4:[3,1,-1,-3]};
 const tlRankName=(k,n)=>k===n-1?'Bét':['Nhất','Nhì','Ba'][k];
 function tlNew(st,i){st.cur=null;st.passed=st.passed.map(()=>false);st.turn=i;st.lead=i}
 function tlAdv(st){const n=st.hands.length;for(let k=1;k<=n;k++){const i=(st.turn+k)%n;if(i===st.lead){if(!st.fin.includes(i)){tlNew(st,i);return}continue}if(st.fin.includes(i)||st.passed[i])continue;st.turn=i;return}let i=st.lead;do{i=(i+1)%n}while(st.fin.includes(i));tlNew(st,i)}
-function tlFinish(st){const n=st.hands.length,R=TLRANK[n];st.fin.forEach((i,k)=>{st.pt[i]+=R[k]});
- const w=st.fin[0];
- (st.cong||[]).forEach(i=>{st.pt[i]-=3;st.pt[w]+=3});
- const last=st.fin[n-1],th=tlThoi(st.hands[last]);if(th.v){st.thoi={s:last,v:th.v,w:th.w};st.pt[last]-=th.v;st.pt[w]+=th.v}
+// Hết ván: người về nhất ăn tiền lá của mọi người còn lại
+function tlFinish(st){const n=st.hands.length,w=st.fin[0];st.left=Array(n).fill(null);
+ seats(n).filter(i=>i!==w).forEach(i=>{const h=st.hands[i],cong=!st.played[i],base=h.length*(cong?2:1),th=tlThoi(h),v=base+th.v;
+  st.left[i]={n:h.length,cong,base,th:th.v,thw:th.w,v};st.pt[i]-=v;st.pt[w]+=v});
+ st.fin=[w,...seats(n).filter(i=>i!==w).sort((a,b)=>st.left[a].v-st.left[b].v)];
  st.over=true}
-const TL={id:'tl',name:'Tiến lên miền Nam',min:2,max:4,def:4,blurb:'Đánh hết bài trước là thắng. Có tới trắng, chặt heo, chặt chồng, thối, cóng.',art:[51,50,49],
- rules:'<p><b>Bài:</b> mỗi người 13 lá. Nhỏ nhất là 3, lớn nhất là 2 (heo). Cùng số thì so chất ♠ &lt; ♣ &lt; ♦ &lt; ♥.</p><p><b>Đánh:</b> lá lẻ, đôi, sám, sảnh (từ 3 lá liền, không có heo), đôi thông (từ 3 đôi liền) hoặc tứ quý. Người sau đánh cùng kiểu, cùng số lá và lớn hơn, hoặc bỏ lượt; đã bỏ thì chờ vòng mới. Ván đầu ai có lá nhỏ nhất (thường là 3♠) đánh trước và phải đánh kèm lá đó; ván sau người về nhất đánh trước.</p><p><b>Chặt:</b> 3 đôi thông hoặc tứ quý chặt 1 heo; tứ quý hoặc 4 đôi thông chặt đôi heo và 3 đôi thông; 4 đôi thông chặt tứ quý. Được chặt chồng. Người bị chặt mất điểm cho người chặt: heo đen 1, heo đỏ 2, 3 đôi thông 3, tứ quý 4; chặt chồng thì cộng dồn.</p><p><b>Tới trắng</b> (thắng ngay khi chia): tứ quý heo, sảnh rồng (3 đến A), 5 đôi thông, 6 đôi, 13 lá đồng màu, tứ quý 3 ở ván đầu. Người tới trắng ăn 4 điểm của mỗi người.</p><p><b>Điểm cuối ván:</b> 4 người: nhất +3, nhì +1, ba −1, bét −3 (3 người: +3, 0, −3; 2 người: +3, −3). <b>Cóng</b> (chưa đánh được lá nào khi có người về nhất) mất thêm 3 cho người nhất. <b>Thối</b>: người về bét còn heo hoặc hàng trên tay thì mất thêm điểm theo giá trị chặt cho người nhất.</p>',
+const TL={id:'tl',name:'Tiến lên miền Nam',min:2,max:4,def:4,blurb:'Đánh hết bài trước là thắng, người khác trả tiền theo số lá còn. Có tới trắng, chặt heo, chặt chồng, thối, cóng.',art:[51,50,49],
+ rules:'<p><b>Bài:</b> mỗi người 13 lá. Nhỏ nhất là 3, lớn nhất là 2 (heo). Cùng số thì so chất ♠ &lt; ♣ &lt; ♦ &lt; ♥.</p><p><b>Đánh:</b> lá lẻ, đôi, sám, sảnh (từ 3 lá liền, không có heo), đôi thông (từ 3 đôi liền) hoặc tứ quý. Người sau đánh cùng kiểu, cùng số lá và lớn hơn, hoặc bỏ lượt; đã bỏ thì chờ vòng mới. Ván đầu ai có lá nhỏ nhất (thường là 3♠) đánh trước và phải đánh kèm lá đó; ván sau người về nhất đánh trước.</p><p><b>Chặt:</b> 3 đôi thông hoặc tứ quý chặt 1 heo; tứ quý hoặc 4 đôi thông chặt đôi heo và 3 đôi thông; 4 đôi thông chặt tứ quý. Được chặt chồng. Người bị chặt mất điểm cho người chặt: heo đen 1, heo đỏ 2, 3 đôi thông 3, tứ quý 4; chặt chồng thì cộng dồn.</p><p><b>Tới trắng</b> (thắng ngay khi chia): tứ quý heo, sảnh rồng (3 đến A), 5 đôi thông, 6 đôi, 13 lá đồng màu, tứ quý 3 ở ván đầu. Người tới trắng ăn 13 điểm của mỗi người.</p><p><b>Tính lá cuối ván:</b> có người đánh hết bài là ván kết thúc. Mỗi người còn lại trả cho người về nhất <b>1 điểm mỗi lá</b> còn trên tay. <b>Cóng</b> (chưa đánh được lá nào) thì trả gấp đôi: 13 lá thành 26 điểm. <b>Thối</b>: còn heo hoặc hàng trên tay thì trả thêm: heo đen 1, heo đỏ 2, 3 đôi thông 3, tứ quý 4.</p>',
  init(n,prev){const d=deck(),h=[];for(let i=0;i<n;i++)h.push(d.slice(i*13,i*13+13).sort((a,b)=>a-b));
-  const first=!(prev&&prev.fin&&prev.fin.length===n);let s=0,low=99;
+  const first=!(prev&&prev.fin&&prev.fin.length);let s=0,low=99;
   if(!first)s=prev.fin[0];else h.forEach((x,i)=>{if(x[0]<low){low=x[0];s=i}});
   const st={hands:h,turn:s,lead:s,cur:null,passed:Array(n).fill(false),fin:[],over:false,must:first?low:null,played:Array(n).fill(false),pt:Array(n).fill(0),chops:[],cong:null,thoi:null,toi:null};
-  for(let i=0;i<n;i++){const t=tlToi(h[i],first);if(t){st.toi={s:i,name:t};st.fin=[i,...seats(n).filter(j=>j!==i)];seats(n).forEach(j=>{if(j!==i){st.pt[j]-=4;st.pt[i]+=4}});st.over=true;st.must=null;break}}
+  for(let i=0;i<n;i++){const t=tlToi(h[i],first);if(t){st.toi={s:i,name:t};st.fin=[i,...seats(n).filter(j=>j!==i)];seats(n).forEach(j=>{if(j!==i){st.pt[j]-=13;st.pt[i]+=13}});st.over=true;st.must=null;break}}
   return st},
  wait:st=>st.over?[]:[st.turn],
  points:st=>st.pt,
@@ -84,8 +85,7 @@ const TL={id:'tl',name:'Tiến lên miền Nam',min:2,max:4,def:4,blurb:'Đánh 
   if(prev&&(k.t==='4'||k.t==='p')){const v=tlVal(prev.k,prev.c);if(v){chop=v+(prev.chain||0);st.pt[p]+=chop;st.pt[prev.by]-=chop;st.chops.push({by:p,from:prev.by,v:chop})}}
   st.must=null;st.played[p]=true;
   st.hands[p]=st.hands[p].filter(c=>!cs.includes(c));st.cur={k,c:cs,by:p,chop:chop?{from:prev.by,v:chop}:null,chain:chop||0};st.lead=p;
-  if(!st.hands[p].length){st.fin.push(p);if(st.fin.length===1)st.cong=seats(n).filter(i=>i!==p&&!st.played[i]);
-   if(n-st.fin.length===1){st.fin.push(seats(n).find(i=>!st.fin.includes(i)));tlFinish(st);return null}}
+  if(!st.hands[p].length){st.fin=[p];st.cong=seats(n).filter(i=>i!==p&&!st.played[i]);tlFinish(st);return null}
   tlAdv(st);return null},
  bot(st,p){const h=st.hands[p],all=tlCombo(h);
   if(st.cur){const k=st.cur.k;if(all&&tlBeats(all,k))return{t:'play',c:h};
@@ -100,21 +100,20 @@ const TL={id:'tl',name:'Tiến lên miền Nam',min:2,max:4,def:4,blurb:'Đánh 
   for(let L=12;L>=3;L--){const s=tlGen(h,'s',L,-1).find(x=>rk(x[0])===r);if(s)return{t:'play',c:s}}
   const g=h.filter(x=>rk(x)===r);if(r!==12&&g.length<=3)return{t:'play',c:g};
   return{t:'play',c:[c]}},
- view(st,me,N){const n=st.hands.length,rn=i=>{const k=st.fin.indexOf(i);return k<0?'':tlRankName(k,n)};
+ view(st,me,N){const n=st.hands.length,rn=i=>{if(!st.over)return'';if(i===st.fin[0])return st.toi?'Tới trắng':'Về nhất';const L=st.left&&st.left[i];return L?`Còn ${L.n} lá · ${sg(-L.v)}`:''};
   const ch=st.cur&&st.cur.chop;
-  return{seat:i=>({on:!st.over&&st.turn===i,tag:rn(i)?rn(i)+(st.over&&st.cong&&st.cong.includes(i)?' · cóng':''):(st.passed[i]?'Bỏ lượt':st.turn===i&&!st.over?'Đang đánh':''),cs:st.over?(st.hands[i].length?cards(st.hands[i]):''):backs(st.hands[i].length)}),
+  return{seat:i=>({on:!st.over&&st.turn===i,tag:rn(i)?rn(i)+(st.cong&&st.cong.includes(i)?' · cóng':''):(st.passed[i]?'Bỏ lượt':st.turn===i&&!st.over?'Đang đánh':''),cs:st.over?(st.hands[i].length?cards(st.hands[i]):''):backs(st.hands[i].length)}),
    center:st.toi?`<div class="lbl big">${esc(N[st.toi.s])} tới trắng: ${st.toi.name}!</div>`:st.cur?`<div class="lbl">${esc(N[st.cur.by])}: ${tlLabel(st.cur.k)}</div>${ch?`<div class="chop">Chặt! ${esc(N[st.cur.by])} ăn ${ch.v} điểm của ${esc(N[ch.from])}</div>`:''}<div class="row">${st.cur.c.map(c=>card(c,'')).join('')}</div>`:(st.over?'':`<div class="lbl">${esc(N[st.turn])} được đánh vòng mới${st.must!=null?` · phải đánh kèm ${cname(st.must)}`:''}</div>`),
    hand:me>=0?st.hands[me]:null,pick:me>=0&&st.turn===me&&!st.over,
    ctrls:me>=0&&!st.over&&st.turn===me?[['play','Đánh',1],...(st.cur?[['pass','Bỏ lượt']]:[]),['hint','Gợi ý'],['clear','Bỏ chọn']]:[],
    status:st.over?'':st.turn===me?(st.must!=null?'Ván đầu: bạn đánh trước, phải có lá '+cname(st.must):st.cur?'Tới lượt bạn: chặn hoặc bỏ lượt':'Tới lượt bạn: đánh tự do'):`Chờ ${N[st.turn]}…`}},
  result(st,N){const n=st.hands.length;let h='';
-  if(st.toi)h+=`<p class="w">${esc(N[st.toi.s])} tới trắng (${st.toi.name}), ăn 4 điểm của mỗi người.</p>`;
-  h+='<table class="rt"><tr><th>Hạng</th><th>Người chơi</th><th>Điểm ván</th></tr>'+st.fin.map((i,k)=>`<tr><td class="${k?'':'w'}">${tlRankName(k,n)}</td><td>${esc(N[i])}</td><td class="${st.pt[i]>0?'w':''}">${sg(st.pt[i])}</td></tr>`).join('')+'</table>';
-  const notes=[];
-  st.chops.forEach(c=>notes.push(`${esc(N[c.by])} chặt ${esc(N[c.from])}: ${sg(c.v)}`));
-  (st.cong||[]).forEach(i=>notes.push(`${esc(N[i])} bị cóng: −3`));
-  if(st.thoi)notes.push(`${esc(N[st.thoi.s])} thối ${st.thoi.w}: −${st.thoi.v}`);
-  if(notes.length)h+=`<ul class="notes">${notes.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  if(st.toi)h+=`<p class="w">${esc(N[st.toi.s])} tới trắng (${st.toi.name}), ăn 13 điểm của mỗi người.</p>`;
+  else h+=`<p class="w">${esc(N[st.fin[0]])} về nhất!</p>`;
+  h+='<table class="rt"><tr><th>Người chơi</th><th>Còn lá</th><th>Ghi chú</th><th>Điểm</th></tr>'+st.fin.map((i,k)=>{const L=st.left&&st.left[i];
+   const note=k===0?(st.toi?'Tới trắng':'Về nhất'):L?[L.cong?'Cóng ×2':'',L.th?'Thối '+L.thw+' +'+L.th:''].filter(Boolean).join(' · '):'';
+   return`<tr><td class="${k?'':'w'}">${esc(N[i])}</td><td>${k===0||!L?'':L.n}</td><td>${note}</td><td class="${st.pt[i]>0?'w':''}">${sg(st.pt[i])}</td></tr>`}).join('')+'</table>';
+  if(st.chops.length)h+=`<ul class="notes">${st.chops.map(c=>`<li>${esc(N[c.by])} chặt ${esc(N[c.from])}: ${sg(c.v)} (đã tính trong điểm)</li>`).join('')}</ul>`;
   return h}};
 
 /* ================= XÌ DÁCH ================= */
