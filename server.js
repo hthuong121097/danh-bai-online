@@ -184,7 +184,7 @@ function send(t) {
   const left = t.deadline ? Math.max(0, t.deadline - Date.now()) : 0;
   const base = { id: t.id, gid: t.gid, title: t.title, seats: t.seats, rnd: t.rnd, priv: !!t.priv, bet: BET,
     players: t.players.map(p => ({ nm: p.nm, bot: p.bot, away: !!p.away })), playing: !!t.g,
-    score: t.score || [], earn: t.earn || [], money: t.money || [], left, turnMs: TURN_MS[t.gid], bd: badges(t), auto: !!t.autoAt };
+    score: t.score || [], earn: t.earn || [], money: t.money || [], left, turnMs: TURN_MS[t.gid], bd: badges(t), auto: !!t.autoAt, cai: t.cai >= 0 ? t.cai : -1 };
   t.players.forEach((p, i) => {
     if (!p.sid) return;
     io.to(p.sid).emit('state', { ...base, me: i, host: i === hostIndex(t), g: t.g ? redact(t.gid, t.g, i) : null });
@@ -239,7 +239,8 @@ function startRound(t) {
   const G = GAMES[t.gid];
   if (!t.g) {
     while (t.players.length < t.seats) t.players.push({ nm: BOTS[t.players.length - 1] || 'Máy', bot: true, sid: null });
-    t.g = G.init(t.players.length);
+    if (!(t.cai >= 0 && t.cai < t.players.length)) t.cai = -1;
+    t.g = G.init(t.players.length, null, { cai: t.cai });
   } else {
     for (const sid of [...t.watch]) { // người đang xem ngồi vào chỗ của máy
       const i = t.players.findIndex(p => p.bot && !p.away);
@@ -251,7 +252,8 @@ function startRound(t) {
       t.players[i] = { nm: s.data.name, bot: false, sid, tok: s.data.tok }; resetSeat(t, i);
       t.watch.delete(sid);
     }
-    t.g = G.init(t.players.length, t.g);
+    if (!(t.cai >= 0 && t.cai < t.players.length)) t.cai = -1;
+    t.g = G.init(t.players.length, t.g, { cai: t.cai });
   }
   t.rnd++; t.money = [];
   step(t); lobbyUpdate();
@@ -267,7 +269,7 @@ function leaveTable(socket) {
   if (i >= 0) {
     if (t.g && !t.g.over) { const p = t.players[i]; p.sid = null; p.bot = true; p.away = true; }
     else if (t.g) { const p = t.players[i]; t.players[i] = { nm: BOTS[i % BOTS.length], bot: true, sid: null }; p.sid = null; resetSeat(t, i); }
-    else { t.players.splice(i, 1); [t.streak, t.chops, t.chopped].forEach(a => a.splice(i, 1)); }
+    else { t.players.splice(i, 1); [t.streak, t.chops, t.chopped].forEach(a => a.splice(i, 1)); if (t.cai === i) t.cai = -1; else if (t.cai > i) t.cai--; }
   }
   const alive = t.players.some(p => p.sid) || t.watch.size;
   if (!alive) {
@@ -376,7 +378,7 @@ io.on('connection', socket => {
     if (socket.data.table) leaveTable(socket);
     const seats = Math.max(Math.max(G.min, d.priv ? 1 : 2), Math.min(G.max, Number(d.seats) || G.def));
     const t = { id: d.priv ? newId() : newCode(), gid: d.gid, priv: !!d.priv, hidden: !d.priv && !!d.hidden, title: clean(d.title, 30) || (d.priv ? 'Chơi với máy' : 'Bàn của ' + socket.data.name), seats,
-      players: [], watch: new Set(), g: null, rnd: 0, timer: 0, clock: 0, score: [], earn: [], money: [], scored: -1, streak: [], chops: [], chopped: [] };
+      players: [], watch: new Set(), g: null, rnd: 0, timer: 0, clock: 0, score: [], earn: [], money: [], scored: -1, streak: [], chops: [], chopped: [], cai: d.priv && d.gid === 'xd' && d.cai === 0 ? 0 : -1 };
     tables.set(t.id, t);
     seatOrWatch(socket, t);
     cb(null, t.id);
@@ -455,7 +457,7 @@ io.on('connection', socket => {
     if (!G || !Object.hasOwn(GAMES, gid)) return cb('Không có game này');
     clearTimeout(t.timer); clearTimeout(t.clock); clearTimeout(t.auto);
     const keep = t.players.filter(p => !p.bot && !p.away && p.sid);
-    t.gid = gid; t.g = null; t.players = keep; t.rnd = 0; t.scored = -1; t.money = []; t.score = [];
+    t.gid = gid; t.g = null; t.cai = -1; t.players = keep; t.rnd = 0; t.scored = -1; t.money = []; t.score = [];
     t.earn = keep.map(p => 0); t.streak = []; t.chops = []; t.chopped = [];
     t.seats = Math.max(G.min, Math.min(G.max, Math.max(keep.length, t.seats)));
     if (keep.length > G.max) { // dư người thì cho người sau xem
@@ -464,6 +466,17 @@ io.on('connection', socket => {
     }
     cb(null);
     if (t.priv) startRound(t); else { send(t); lobbyUpdate(); }
+  });
+
+  socket.on('cai', (v, cb = () => {}) => { // Xì dách: chọn người làm cái (-1 = máy)
+    if (typeof cb !== 'function') cb = () => {};
+    const t = tables.get(socket.data.table);
+    if (!t || t.gid !== 'xd') return cb('Chỉ xì dách mới chọn nhà cái');
+    if (t.players.findIndex(p => p.sid === socket.id) < 0) return cb('Bạn đang xem, không chọn được');
+    if (t.g && !t.g.over) return cb('Chờ hết ván rồi hãy đổi nhà cái');
+    v = Number(v);
+    if (!Number.isInteger(v) || v < -1 || v >= Math.max(t.players.length, t.seats)) return cb('Lựa chọn không hợp lệ');
+    t.cai = v; cb(null); send(t);
   });
 
   socket.on('emote', k => {
