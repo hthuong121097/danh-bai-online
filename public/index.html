@@ -550,6 +550,7 @@ function accGo(){const name=$('#an').value.trim(),pin=$('#ap').value.trim(),err=
   ls.set('bai-acc',r.token);ls.set('bai-accn',JSON.stringify({name:r.name}));ACC={name:r.name};$('#accm').hidden=true;renderAcc();hello();fx('coin');toast(accMode==='reg'?'Đăng ký xong! Chào '+r.name:'Chào mừng '+r.name+' quay lại')})}
 function logout(){ls.set('bai-acc','');ls.set('bai-accn','');ACC=null;renderAcc();hello();toast('Đã đăng xuất. Bạn đang chơi với ví khách.')}
 sock.on('connect',()=>{$('#net').textContent='Đã kết nối';hello();sock.emit('lobby');loadTop();
+ if(screen==='table'&&S){const t0=LASTST;setTimeout(()=>{if(screen==='table'&&LASTST===t0){const id=S&&S.id;if(!id||S.priv){toast('Bàn đã đóng. Vào bàn mới chơi tiếp nhé!');return goHome()}sock.emit('join',{id},e=>{if(e){toast('Bàn đã đóng (máy chủ vừa khởi động lại). Vào bàn mới chơi tiếp nhé!');goHome()}})}},3500)}
  if(S&&!S.playing&&!S.priv)joinTable(S.id);
  if(pendingJoin){const id=pendingJoin;pendingJoin=null;if(!myName()){$('#nm').focus();toast('Nhập tên rồi bấm Vào bàn nhé');pendingJoin=id;return}joinTable(id)}});
 sock.on('disconnect',()=>{$('#net').textContent='Mất kết nối, đang thử lại…';if(screen==='table')toast('Mất kết nối, đang thử lại…')});
@@ -564,7 +565,8 @@ sock.on('bomb',d=>{if(!d||!S)return;bombFly(d.i,d.to)});
 sock.on('emote',d=>{if(!d||!S)return;const E=EMO[d.k];if(!E)return;EM[d.i]={e:E.e,t:E.t,until:Date.now()+2200};setTimeout(render,2300);if(d.i!==me)fx('pop');render()});
 sock.on('wallet',d=>{if(!d||!d.w)return;const old=wallet?wallet.w.c:null;wallet=d;ls.set('bai-wallet',JSON.stringify({w:d.w,s:d.s}));renderWallet();if(d.note){toast(d.note);fx('coin')}else if(old!=null&&d.w.c>old)fx('coin')});
 let dealPending=false;
-sock.on('state',s=>{if(!s||!GAMES[s.gid])return;const prev=S;S=s;me=s.me;G=GAMES[s.gid];endAt=s.left?Date.now()+s.left:0;sounds(prev,s);if(screen!=='table')enterTable();else render();if(dealPending){dealPending=false;dealAnim();render()}});
+let LASTST=0;
+sock.on('state',s=>{if(!s||!GAMES[s.gid])return;LASTST=Date.now();const prev=S;S=s;me=s.me;G=GAMES[s.gid];endAt=s.left?Date.now()+s.left:0;sounds(prev,s);if(screen!=='table')enterTable();else render();if(dealPending){dealPending=false;dealAnim();render()}});
 
 function needName(){if(myName())return false;toast('Nhập tên của bạn trước đã');$('#nm').focus();scrollTo({top:0,behavior:'smooth'});return true}
 function createTable(priv,n){if(!priv&&needName())return;ls.set('bai-nm',myName());hello();sock.emit('create',{gid:G.id,seats:priv?n:+$('#sn').value,title:priv?'':$('#ttl').value,priv,hidden:!priv&&!!($('#hid')&&$('#hid').checked),cai:priv&&$('#xdcai')&&$('#xdcai').checked?0:-1},(e,id)=>{if(e)return toast(e);if(!priv)history.replaceState(null,'','?ban='+id)})}
