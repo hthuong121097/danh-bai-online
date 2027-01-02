@@ -361,7 +361,7 @@ const DM={id:'dm',name:'Domino',min:2,max:4,def:4,blurb:'Nối quân cùng số 
    mine:me>=0?`<div class="dmh ${my?'pick':''}">${st.hands[me].map(id=>dmTile(id,(sel===id?'sel ':''))).join('')}</div>`:null,
    ctrls,status}},
  result(st,N){return`<p class="w">${esc(N[st.win])} thắng!</p>`}};
-const GAMES={tl:TL,xd:XD,bc:BC,ct:CT,bn:BN,dm:DM};
+const GAMES={tl:TL,xd:XD,bc:BC,ct:CT,bn:BN}; // Domino (DM) đang ẩn; muốn bật lại thì thêm dm:DM vào đây
 
 const API={GAMES,DMT,dmTile,card,cards,back,backs,esc,seats,sg,bnBest,bnSuggest,bnEval,bnLung,bnSpecial,bnRes,BNN,cmpv};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;else root.BAI=API;
