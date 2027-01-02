@@ -599,7 +599,7 @@ function bombHit(x,y){const b=document.createElement('div');b.className='bmx';b.
  for(let k=0;k<11;k++){const s=document.createElement('div');s.className='bms';s.style.left=x+'px';s.style.top=y+'px';document.body.appendChild(s);const an=Math.random()*6.283,r=40+Math.random()*55;
   s.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:`translate(${Math.cos(an)*r-3}px,${Math.sin(an)*r-3}px)`,opacity:0}],{duration:500+Math.random()*300,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>s.remove()}}
 function throwBomb(to){AIM=false;sock.emit('bomb',to,e=>{if(e)toast(e)});render()}
-const EMO=[{e:'😜',t:'Lêu lêu'},{e:'😳',t:'Á đù'},{e:'🤪',t:'Mì hả lé'},{e:'😤',t:'Tức cái lồng ngực'},{e:'⏰',t:'Lẹ lẹ cái tay lên ní ơi'},{e:'🥬',t:'Đậu xanh rau má'}];
+const EMO=[{e:'😜',t:'Lêu lêu'},{e:'😳',t:'Á đù'},{e:'🤪',t:'Mì hả lé'},{e:'😤',t:'Tức cái lồng ngực'},{e:'👋',t:'Xin phép về nhá'},{e:'🥬',t:'Đậu xanh rau má'}];
 const EM={},RX={};
 function react(i,e,delay=0){setTimeout(()=>{RX[i]={e,until:Date.now()+1600,k:Math.random()};render();setTimeout(render,1700)},delay)}
 function quipHtml(i){if(QV&&QV.i===i&&Date.now()<QV.until)return`<div class="quip">${esc(QV.t)}</div>`;const m=EM[i];return m&&Date.now()<m.until?`<div class="quip">${m.e} ${esc(m.t)}</div>`:''}
