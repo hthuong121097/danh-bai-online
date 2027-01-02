@@ -501,8 +501,11 @@ io.on('connection', socket => {
     cb(null); io.to('t:' + t.id).emit('chat', m);
   });
 
-  socket.on('bomb', (to, cb) => {
+  socket.on('bomb', (d, cb) => {
     if (typeof cb !== 'function') cb = () => {};
+    const ITEMS = ['bomb', 'egg', 'zap', 'heart', 'tom', 'beer', 'dep', 'water'];
+    let to = d, k = 'bomb';
+    if (d && typeof d === 'object') { to = d.to; k = ITEMS.includes(d.k) ? d.k : 'bomb'; }
     const t = tables.get(socket.data.table); to = Number(to);
     if (!t) return cb('Không ở bàn nào');
     const i = t.players.findIndex(p => p.sid === socket.id); if (i < 0) return cb('Bạn đang xem, không ném được');
@@ -510,7 +513,7 @@ io.on('connection', socket => {
     const now = Date.now(), w = 5000 - (now - (socket.data.bomb || 0));
     if (w > 0) return cb('Chờ ' + Math.ceil(w / 1000) + ' giây nữa mới ném tiếp được');
     socket.data.bomb = now; cb(null);
-    io.to('t:' + t.id).emit('bomb', { i, to });
+    io.to('t:' + t.id).emit('bomb', { i, to, k });
   });
 
   socket.on('disconnect', () => leaveTable(socket));
