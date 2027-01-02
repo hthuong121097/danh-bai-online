@@ -109,7 +109,7 @@ const TL={id:'tl',name:'Tiến lên miền Nam',min:2,max:4,def:4,blurb:'Đánh 
   const k=tlCombo(cs);if(!k)return'Bộ bài này không hợp lệ';
   if(st.cur&&!tlBeats(k,st.cur.k))return'Bài này không chặn được';
   const prev=st.cur;let chop=0;
-  if(prev&&(k.t==='4'||k.t==='p')){const v=tlVal(prev.k,prev.c);if(v){chop=v+(prev.chain||0);st.pt[p]+=chop;st.pt[prev.by]-=chop;st.chops.push({by:p,from:prev.by,v:chop})}}
+  if(prev&&(k.t==='4'||k.t==='p')){const v=tlVal(prev.k,prev.c);if(v){chop=v+(prev.chain||0);if(prev.chop){st.pt[prev.by]-=prev.chop.v;st.pt[prev.chop.from]+=prev.chop.v;const q=st.chops.map(x=>x.by===prev.by&&x.from===prev.chop.from&&x.v===prev.chop.v).lastIndexOf(true);if(q>=0)st.chops.splice(q,1)}st.pt[p]+=chop;st.pt[prev.by]-=chop;st.chops.push({by:p,from:prev.by,v:chop,ch:!!prev.chop})}}
   st.must=null;st.played[p]=true;
   st.hands[p]=st.hands[p].filter(c=>!cs.includes(c));st.cur={k,c:cs,by:p,chop:chop?{from:prev.by,v:chop}:null,chain:chop||0};st.lead=p;
   if(!st.hands[p].length){st.fin=[p];st.cong=seats(n).filter(i=>i!==p&&!st.played[i]);tlFinish(st);return null}
@@ -142,7 +142,7 @@ const TL={id:'tl',name:'Tiến lên miền Nam',min:2,max:4,def:4,blurb:'Đánh 
   h+='<table class="rt"><tr><th>Người chơi</th><th>Còn lá</th><th>Ghi chú</th><th>Điểm</th></tr>'+st.fin.map((i,k)=>{const L=st.left&&st.left[i];
    const note=k===0?(st.toi?'Tới trắng':'Về nhất'):L?[L.cong?'Cóng ×2':'',L.th?'Thối '+L.thw+' +'+L.th:''].filter(Boolean).join(' · '):'';
    return`<tr><td class="${k?'':'w'}">${esc(N[i])}</td><td>${k===0||!L?'':L.n}</td><td>${note}</td><td class="${st.pt[i]>0?'w':''}">${sg(st.pt[i])}</td></tr>`}).join('')+'</table>';
-  if(st.chops.length)h+=`<ul class="notes">${st.chops.map(c=>`<li>${esc(N[c.by])} chặt ${esc(N[c.from])}: ${sg(c.v)} (đã tính trong điểm)</li>`).join('')}</ul>`;
+  if(st.chops.length)h+=`<ul class="notes">${st.chops.map(c=>`<li>${esc(N[c.by])} chặt ${c.ch?'chồng ':''}${esc(N[c.from])}: ${sg(c.v)}${c.ch?', người bị chặt cuối chịu hết':''} (đã tính trong điểm)</li>`).join('')}</ul>`;
   return h}};
 
 /* ================= XÌ DÁCH ================= */
