@@ -442,7 +442,7 @@ const myName=()=>ACC?ACC.name:(($('#nm').value.trim().slice(0,16))||'');
 
 /* ================= ÂM THANH ================= */
 const SND={ctx:null,music:ls.get('bai-music')!=='0',fx:ls.get('bai-fx')!=='0',mg:null,fg:null,timer:0,step:0,next:0};
-function actx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;SND.ctx=new C();SND.fg=SND.ctx.createGain();SND.fg.gain.value=.5;SND.fg.connect(SND.ctx.destination);SND.mg=SND.ctx.createGain();SND.mg.gain.value=.09;SND.mg.connect(SND.ctx.destination)}if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}
+function actx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;SND.ctx=new C();SND.fg=SND.ctx.createGain();SND.fg.gain.value=.5;SND.fg.connect(SND.ctx.destination);SND.mg=SND.ctx.createGain();SND.mg.gain.value=.09;SND.mg.connect(SND.ctx.destination)}if(SND.ctx.state==='closed'){SND.ctx=null;return actx()}if(SND.ctx.state!=='running'){try{SND.ctx.resume()}catch{}}return SND.ctx}
 function tone(f,d,type='sine',v=.3,when=0,f2=0,out){const c=SND.ctx;if(!c)return;const t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out||SND.fg);o.start(t);o.stop(t+d+.05)}
 function noise(d,v=.3,freq=2000,when=0,type='bandpass'){const c=SND.ctx;if(!c)return;const t=c.currentTime+when,n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=freq;const g=c.createGain();g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(SND.fg);s.start(t)}
 function nz(w,d,v,type,f1,f2,q=1,shape=2,att=40){const c=SND.ctx;if(!c)return;const t=c.currentTime+w,n=Math.max(1,c.sampleRate*d|0),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);
@@ -507,9 +507,11 @@ function unlockAudio(){const c=actx();if(!c)return;
  if(!SND.unlocked){SND.unlocked=true;
   try{const b=c.createBuffer(1,1,22050),src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start(0)}catch{}
   if(!navigator.audioSession&&/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document){try{silentEl=new Audio(SILENT);silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.play().catch(()=>{})}catch{}}
-  try{pickVoice();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}}}
+  try{pickVoice();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}}
+ if(silentEl&&silentEl.paused){try{silentEl.play().catch(()=>{})}catch{}}}
 ['touchend','click','pointerdown','keydown'].forEach(e=>document.addEventListener(e,unlockAudio,{passive:true,capture:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SND.ctx&&SND.ctx.state!=='running'){try{SND.ctx.resume()}catch{}}});
+function audioWake(){if(document.hidden||!SND.ctx)return;try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}if(SND.ctx.state!=='running'){try{SND.ctx.resume()}catch{}}if(silentEl&&silentEl.paused){try{silentEl.play().catch(()=>{})}catch{}}}
+document.addEventListener('visibilitychange',audioWake);window.addEventListener('focus',audioWake);window.addEventListener('pageshow',audioWake);setInterval(audioWake,4000);
 
 /* ================= BINH: XẾP BÀI ================= */
 let D=null,Dk='',pickB=null,SG=null,sgI=-1;
